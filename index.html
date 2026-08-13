@@ -67,10 +67,14 @@ button,input,select{font:inherit}button{cursor:pointer}
 .originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}
 
 @media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timeline{width:100%;min-width:0}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event .ico{font-size:18px}.event{gap:5px;padding:6px 7px}}
-.modalActions .secondaryCancel{background:#eef1f6;color:#667085;border:0}.modalActions .saveMain{min-width:120px;font-size:17px;font-weight:950}
-.syncRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.syncRow input{flex:1 1 180px;min-width:0;padding:10px;border:1px solid var(--grid);border-radius:10px}.syncBtn{border:0;border-radius:10px;padding:10px 13px;font-weight:900;background:#eef1ff;color:#465cc0}.syncBtn.primarySync{background:#5b70dc;color:#fff}.syncStatus{margin-top:8px;min-height:20px}.syncCode{font-weight:950;letter-spacing:.08em}
-</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+.modalActions .secondaryCancel{background:#eef1f6;color:#667085;border:0}.modalActions .saveMain{min-width:120px;font-size:17px;font-weight:950}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+.syncPanel{margin:12px 0;padding:12px;border:1px solid #dfe4ec;border-radius:14px;background:#fff}
+.syncPanel h3{margin:0 0 8px;font-size:16px}.syncRow{display:flex;gap:7px;flex-wrap:wrap}
+.syncRow input{flex:1;min-width:150px}.syncStatus{font-size:12px;color:#667085;margin-top:7px}
+.syncCode{font-weight:950;font-size:20px;letter-spacing:2px}
+</style></head>
 <body>
 <div id="root"></div>
 <script>
@@ -129,84 +133,7 @@ state.events.forEach(e=>{
  if(e.alarmEnd===undefined)e.alarmEnd=true;
 });
 materializeRecurring();
-function save(){
- if(syncCode)state._syncUpdatedAt=Date.now();
- localStorage.setItem(KEY,JSON.stringify(state));
- if(syncCode) syncPush();
-}
-
-const SUPABASE_URL="https://kxahgtbcmxcxvaupyuhf.supabase.co";
-const SUPABASE_KEY="sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y";
-const SYNC_CODE_KEY="kidsScheduleSyncCode";
-let supa=null, syncCode=localStorage.getItem(SYNC_CODE_KEY)||"", syncBusy=false, syncTimer=null;
-let syncQueue=Promise.resolve();
-try{ if(window.supabase?.createClient) supa=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); }catch(_){supa=null}
-function setSyncCode(c){syncCode=String(c||"").trim();if(syncCode)localStorage.setItem(SYNC_CODE_KEY,syncCode);else localStorage.removeItem(SYNC_CODE_KEY)}
-function randomSyncCode(){return String(Math.floor(100000+Math.random()*900000))}
-function syncPayload(){
- return {...state,view:undefined,picked:[],_syncVersion:2,_syncUpdatedAt:Number(state._syncUpdatedAt)||Date.now()};
-}
-function queueSync(task){
- syncQueue=syncQueue.then(task).catch(e=>console.error("sync queue",e));
- return syncQueue;
-}
-async function syncRpc(name,args){
- if(!supa)throw new Error("Supabase client unavailable");
- const {data,error}=await supa.rpc(name,args); if(error)throw error; return data;
-}
-async function createSync(){
- const input=document.getElementById("syncCodeInput");
- let code=(input?.value||"").trim()||randomSyncCode();
- if(!/^\d{6}$/.test(code)){alert("共有コードは6桁の数字にしてね");return}
- const status=document.getElementById("syncStatus"); if(status)status.textContent="共有帳を作っています…";
- try{state._syncUpdatedAt=Date.now();const id=await syncRpc("create_shared_schedule",{p_code:code,p_data:syncPayload()});setSyncCode(code);if(status)status.textContent=`共有コード ${code} をこの端末に設定しました。`;render();await syncPull(false)}
- catch(e){if(status)status.textContent="共有帳を作れませんでした。コードが既に使われている場合は別の6桁を試してね。";console.error(e)}
-}
-async function joinSync(){
- const code=(document.getElementById("syncCodeInput")?.value||"").trim();
- const status=document.getElementById("syncStatus");
- if(!/^\d{6}$/.test(code)){if(status)status.textContent="6桁の共有コードを入力してね。";return}
- if(status)status.textContent="共有帳につないでいます…";
- try{await syncRpc("join_shared_schedule",{p_code:code});setSyncCode(code);state._syncUpdatedAt=0;await syncPull(true);if(status)status.textContent="接続しました。iPadとiPhoneで同じ予定が使えます。";render()}
- catch(e){if(status)status.textContent="つなげませんでした。共有コードを確認してね。";console.error(e)}
-}
-async function syncPull(replace=true){
- if(!syncCode)return false;
- return queueSync(async()=>{
-   try{
-     const data=await syncRpc("get_shared_schedule",{p_code:syncCode});
-     if(data&&data.events&&Array.isArray(data.events)){
-       const remoteRev=Number(data._syncUpdatedAt)||0;
-       const localRev=Number(state._syncUpdatedAt)||0;
-       const shouldReplace=replace && (remoteRev===0 || localRev===0 || remoteRev>=localRev);
-       if(shouldReplace){
-         const keepView=state.view;
-         state={...state,...data,view:keepView};
-         localStorage.setItem(KEY,JSON.stringify(state));
-         materializeRecurring();
-         localStorage.setItem(KEY,JSON.stringify(state));
-         render();
-       }
-     }
-     return true;
-   }catch(e){console.error("sync pull",e);return false}
- });
-}
-async function syncPush(){
- if(!syncCode)return false;
- return queueSync(async()=>{
-   try{
-     await syncRpc("save_shared_schedule",{p_code:syncCode,p_data:syncPayload()});
-     return true;
-   }catch(e){console.error("sync push",e);return false}
- });
-}
-function startSyncPolling(){
- if(syncTimer)clearInterval(syncTimer);
- if(syncCode)syncTimer=setInterval(()=>syncPull(true),5000);
-}
-function stopSyncPolling(){if(syncTimer){clearInterval(syncTimer);syncTimer=null}}
-
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function suppressImmediateAlarm(id,start,end){
  const n=now();
  const date=todayKey();
@@ -309,7 +236,7 @@ function child(){
    return `<div class="event ${fin?"finished":""}" style="top:${top}px;height:${Math.max(43,h-5)}px;background:${palette[e.type]||palette.other}">
     <span class="ico">${icon[e.type]||"⭐"}</span><span class="nm">${e.name}</span>
     <span class="when">${dur(e.start,e.end)}</span>
-    ${fin?'<span class="check">✔️おわった！</span>':`<button class="doneBtn" onclick="event.stopPropagation();doneEvent(${e.id})">おわった</button>`}
+    ${fin?`<span class="check">✔️おわった！</span><button class="doneBtn" onclick="event.stopPropagation();toggleDone(${e.id})">とりけす</button>`:`<button class="doneBtn" onclick="event.stopPropagation();toggleDone(${e.id})">おわった</button>`}
    </div>`
  }).join("");
  let nt=(n-from)/step*H;
@@ -415,7 +342,7 @@ function addHifiCandidates(){
    if(!s||!e||m(e)<=m(s)||!name){skipped++;continue;}
    if(state.events.some(ev=>(ev.dateKey||todayKey())===todayKey()&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}
    const newId=Date.now()+Math.random();
-   state.events.push({id:newId,dateKey:todayKey(),start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false});
+   state.events.push({id:newId,dateKey:todayKey(),start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:true});
    suppressImmediateAlarm(newId,s,e);
    added++;
   }
@@ -431,33 +358,44 @@ function addHifiCandidates(){
 function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){el.focus();el.scrollIntoView({behavior:"smooth",block:"center"})}}
 function parent(){
  let list=[...state.events].sort((a,b)=>m(a.start)-m(b.start));
- return `<header class="header"><div class="logo">⚙️ おとなのよてい</div><div class="switch"><button onclick="state.view='child';render()">こども</button><button class="on">おとな</button></div></header>
+ return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button onclick="state.view='child';render()">こども</button><button class="on">おとな</button></div></header>
  <main class="parent">
- <section class="card"><h2>☀️ 今日のハイファイ</h2>
+ <section class="card syncPanel">
+<h2>📱 iPad・iPhoneで予定を共有</h2>
+<div id="syncSetup">
+<p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p>
+<div class="syncRow"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"></div>
+<div class="syncRow" style="margin-top:7px">
+<button class="primary" onclick="createSyncShare()">新しい共有帳をつくる</button>
+<button class="edit" onclick="joinSyncShare()">共有コードでつなぐ</button>
+</div>
+<div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div>
+</div>
+<div id="syncConnected" style="display:none">
+<div>共有コード：<span class="syncCode" id="syncCodeDisplay"></span></div>
+<div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
+<div class="syncStatus" id="syncStatus">同期中…</div>
+</div>
+</section><section class="card"><h2>☀️ 今日のハイファイ</h2>
 <p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" onclick="window.open('https://hifi-calendar.vercel.app','_blank')">↗ ハイファイを開く</button><button class="edit" onclick="focusHifiPaste()">📝 貼り付け欄へ</button></div>
 <textarea id="hifiPaste" class="hifiPaste" placeholder="ハイファイからコピーした文字をここに貼り付けてね"></textarea>
 <button class="primary" style="width:100%;margin-top:8px" onclick="parseHifiPaste()">🔎 貼り付けた文字から予定を作る</button>
 <div id="hifiStatus" class="muted" style="margin-top:7px"></div><div id="hifiCandidates">${renderHifiCandidates()}</div>
 </section>
-<section class="card"><h2>📱 iPad・iPhoneで予定を同期</h2>
-<p class="muted">同じ6桁の共有コードを使うと、2台で同じ予定帳を使えます。最初の1台で「共有帳を作る」、もう1台で「既存の共有帳につなぐ」を押してね。</p>
-<div class="syncRow"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6桁の共有コード" value="${hifiEsc(syncCode)}"><button class="syncBtn primarySync" onclick="createSync()">新しい共有帳を作る</button><button class="syncBtn" onclick="joinSync()">既存の共有帳につなぐ</button></div>
-<div class="syncStatus muted" id="syncStatus">${syncCode?`現在の共有コード：<span class="syncCode">${hifiEsc(syncCode)}</span>`:"まだ同期していません"}</div>
-</section>
 <section class="card"><h2>🔔 音</h2><button class="primary" onclick="testAudio()">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section><section class="card"><h2>➕ 予定を追加</h2>
 <div class="addRows"><div class="addRow">
 <input id="s" type="text" inputmode="numeric" placeholder="開始時間">
 <input id="e" type="text" inputmode="numeric" placeholder="終了時間">
-<select id="t"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
+<select id="t"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
 <input id="n" placeholder="予定の内容">
 </div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
 </section>
  <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section>
- <section class="card"><h2>🔄 初期状態</h2><button class="del" onclick="reset()">試作データに戻す</button></section></main>
+ </main>
  <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
  <input id="ms" type="text" inputmode="numeric" placeholder="9:05"><input id="me" type="text" inputmode="numeric" placeholder="9:35">
- <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
+ <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
  <input id="mn" placeholder="予定の名前">
  <select id="mr"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select>
  </div>
@@ -507,7 +445,7 @@ function addHifi(){
  state.picked.forEach(id=>{
    let x=source.find(y=>y.id===id);
    if(x&&!state.events.some(e=>(e.dateKey||todayKey())===todayKey()&&e.start===x.start&&e.end===x.end&&e.name===x.name))
-     state.events.push({...x,id:Date.now()+Math.random(),done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:false});
+     state.events.push({...x,id:Date.now()+Math.random(),done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:true});
  });
  state.picked=[];save();render()
 }
@@ -518,7 +456,8 @@ function add(){
  state.events.push({id:newId,start:s,end:e,type:t,name:n,done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:false});
  suppressImmediateAlarm(newId,s,e);save();render()
 }
-function doneEvent(id){let e=state.events.find(x=>x.id===id);if(e){e.done=true;save();render()}}
+function toggleDone(id){let e=state.events.find(x=>x.id===id);if(e){e.done=!e.done;save();render()}}
+function doneEvent(id){toggleDone(id)}
 let editingId=null;
 function openModal(id=null){
  editingId=id;
@@ -609,8 +548,6 @@ function del(id){
  }
  state.events=state.events.filter(e=>e.id!==id);save();render()
 }
-function reset(){if(confirm("試作データに戻しますか？")){localStorage.removeItem(KEY);location.reload()}}
-
 let audioCtx=null;
 let firedAlarms=new Set();
 async function unlockAudio(){
@@ -660,14 +597,84 @@ function checkAlarms(){
 
 function render(){document.getElementById("root").innerHTML=state.view==="child"?child():parent()}
 render();
-if(syncCode){syncPull(true);startSyncPolling()}
-window.addEventListener("focus",()=>{if(syncCode)syncPull(true)});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&syncCode)syncPull(true)});
 setInterval(()=>{
  const changed=materializeRecurring();
  checkAlarms();
  if(state.view==="child"||changed)render();
 },30000);
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="mr"){document.getElementById("daysBox").style.display=e.target.value==="custom"?"flex":"none"}});
+
+const SYNC_URL="https://kxahgtbcmxcxvaupyuhf.supabase.co";
+const SYNC_KEY="sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y";
+let supabaseClient=null,syncCode=null,syncTimer=null,syncBusy=false;
+
+function setSyncStatus(t){const e=document.getElementById("syncStatus");if(e)e.textContent=t}
+function validSyncCode(c){return /^\d{6}$/.test(String(c||"").trim())}
+function syncUI(){
+ const setup=document.getElementById("syncSetup"),conn=document.getElementById("syncConnected");
+ if(!setup||!conn)return;
+ setup.style.display=syncCode?"none":"";
+ conn.style.display=syncCode?"":"none";
+ const d=document.getElementById("syncCodeDisplay");if(d)d.textContent=syncCode||"";
+}
+function makeSyncCode(){return String(Math.floor(100000+Math.random()*900000))}
+async function syncRead(code){
+ const {data,error}=await supabaseClient.rpc("get_schedule_share",{p_code:code});
+ if(error)throw error;
+ return data;
+}
+async function createSyncShare(){
+ if(!supabaseClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return}
+ let code=(document.getElementById("syncCodeInput").value||"").trim()||makeSyncCode();
+ if(!validSyncCode(code)){alert("6けたの数字を入力してね");return}
+ try{
+  const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:state});
+  if(error){console.error(error);alert("共有帳を作れませんでした。別のコードで試してね。");return}
+  syncCode=code;localStorage.setItem("kidsClockSyncCode",code);syncUI();setSyncStatus("共有帳を作りました");startSync();
+ }catch(e){console.error(e);alert("接続できませんでした。")}
+}
+async function joinSyncShare(){
+ const code=(document.getElementById("syncCodeInput").value||"").trim();
+ if(!validSyncCode(code)){alert("6けたの数字を入力してね");return}
+ try{
+  const data=await syncRead(code);
+  if(!data){alert("その共有コードは見つからないよ");return}
+  syncCode=code;localStorage.setItem("kidsClockSyncCode",code);
+  if(data.events&&Array.isArray(data.events)){state={...state,...data};localStorage.setItem(KEY,JSON.stringify(state));render()}
+  syncUI();setSyncStatus("接続しました");startSync();
+ }catch(e){console.error(e);alert("接続できませんでした。")}
+}
+async function syncNow(push=false){
+ if(!syncCode||!supabaseClient||syncBusy)return;
+ syncBusy=true;
+ try{
+  if(push){
+   const {error}=await supabaseClient.rpc("update_schedule_share",{p_code:syncCode,p_data:state});
+   if(error)throw error;
+  }else{
+   const data=await syncRead(syncCode);
+   if(data&&Array.isArray(data.events)){
+    state={...state,...data};
+    localStorage.setItem(KEY,JSON.stringify(state));
+    render();
+   }
+  }
+  setSyncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));
+ }catch(e){console.warn("sync",e);setSyncStatus("同期できませんでした")}
+ finally{syncBusy=false}
+}
+function startSync(){if(syncTimer)clearInterval(syncTimer);syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
+function disconnectSync(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem("kidsClockSyncCode");syncCode=null;if(syncTimer)clearInterval(syncTimer);syncUI()}
+async function initSync(){
+ try{
+  if(!window.supabase)return;
+  supabaseClient=window.supabase.createClient(SYNC_URL,SYNC_KEY);
+  syncCode=localStorage.getItem("kidsClockSyncCode")||"";
+  if(syncCode&&validSyncCode(syncCode)){syncUI();startSync()}else{syncCode=null;syncUI()}
+ }catch(e){console.warn("sync init",e)}
+}
+const _saveForSync=save;
+save=function(){_saveForSync();if(syncCode)syncNow(true)};
+window.addEventListener("load",initSync);
 </script>
 </body></html>
