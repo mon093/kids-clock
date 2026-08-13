@@ -673,9 +673,19 @@ async function joinSyncShare(){
   syncUI();setSyncStatus("接続しました");startSync();
  }catch(e){console.error(e);alert("接続できませんでした。")}
 }
+function isUserEditing(){
+  const active=document.activeElement;
+  if(!active)return false;
+  if(active.matches("input,textarea,select"))return true;
+  if(active.closest(".modalBack"))return true;
+  if(active.closest(".hifiCandidateList"))return true;
+  return false;
+}
+
 async function syncNow(push=false){
  if(!syncCode||!supabaseClient||syncBusy)return;
- syncBusy=true;
+ if(!push && isUserEditing())return;
+  syncBusy=true;
  try{
   if(push){
    const shareData={...state,view:undefined};delete shareData.view;
