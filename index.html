@@ -130,6 +130,7 @@ state.events.forEach(e=>{
 });
 materializeRecurring();
 function save(){
+ if(syncCode)state._syncUpdatedAt=Date.now();
  localStorage.setItem(KEY,JSON.stringify(state));
  if(syncCode) syncPush();
 }
@@ -138,10 +139,17 @@ const SUPABASE_URL="https://kxahgtbcmxcxvaupyuhf.supabase.co";
 const SUPABASE_KEY="sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y";
 const SYNC_CODE_KEY="kidsScheduleSyncCode";
 let supa=null, syncCode=localStorage.getItem(SYNC_CODE_KEY)||"", syncBusy=false, syncTimer=null;
+let syncQueue=Promise.resolve();
 try{ if(window.supabase?.createClient) supa=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); }catch(_){supa=null}
 function setSyncCode(c){syncCode=String(c||"").trim();if(syncCode)localStorage.setItem(SYNC_CODE_KEY,syncCode);else localStorage.removeItem(SYNC_CODE_KEY)}
 function randomSyncCode(){return String(Math.floor(100000+Math.random()*900000))}
-function syncPayload(){return {...state,view:undefined,picked:[],_syncVersion:1}}
+function syncPayload(){
+ return {...state,view:undefined,picked:[],_syncVersion:2,_syncUpdatedAt:Number(state._syncUpdatedAt)||Date.now()};
+}
+function queueSync(task){
+ syncQueue=syncQueue.then(task).catch(e=>console.error("sync queue",e));
+ return syncQueue;
+}
 async function syncRpc(name,args){
  if(!supa)throw new Error("Supabase client unavailable");
  const {data,error}=await supa.rpc(name,args); if(error)throw error; return data;
@@ -151,7 +159,7 @@ async function createSync(){
  let code=(input?.value||"").trim()||randomSyncCode();
  if(!/^\d{6}$/.test(code)){alert("共有コードは6桁の数字にしてね");return}
  const status=document.getElementById("syncStatus"); if(status)status.textContent="共有帳を作っています…";
- try{const id=await syncRpc("create_shared_schedule",{p_code:code,p_data:syncPayload()});setSyncCode(code);if(status)status.textContent=`共有コード ${code} をこの端末に設定しました。`;render();await syncPull(false)}
+ try{state._syncUpdatedAt=Date.now();const id=await syncRpc("create_shared_schedule",{p_code:code,p_data:syncPayload()});setSyncCode(code);if(status)status.textContent=`共有コード ${code} をこの端末に設定しました。`;render();await syncPull(false)}
  catch(e){if(status)status.textContent="共有帳を作れませんでした。コードが既に使われている場合は別の6桁を試してね。";console.error(e)}
 }
 async function joinSync(){
@@ -159,24 +167,44 @@ async function joinSync(){
  const status=document.getElementById("syncStatus");
  if(!/^\d{6}$/.test(code)){if(status)status.textContent="6桁の共有コードを入力してね。";return}
  if(status)status.textContent="共有帳につないでいます…";
- try{await syncRpc("join_shared_schedule",{p_code:code});setSyncCode(code);await syncPull(true);if(status)status.textContent="接続しました。iPadとiPhoneで同じ予定が使えます。";render()}
+ try{await syncRpc("join_shared_schedule",{p_code:code});setSyncCode(code);state._syncUpdatedAt=0;await syncPull(true);if(status)status.textContent="接続しました。iPadとiPhoneで同じ予定が使えます。";render()}
  catch(e){if(status)status.textContent="つなげませんでした。共有コードを確認してね。";console.error(e)}
 }
 async function syncPull(replace=true){
- if(!syncCode||syncBusy)return false; syncBusy=true;
- try{const data=await syncRpc("get_shared_schedule",{p_code:syncCode});
-   if(data&&data.events&&Array.isArray(data.events)){
-     if(replace){state={...state,...data,view:state.view};localStorage.setItem(KEY,JSON.stringify(state));materializeRecurring();localStorage.setItem(KEY,JSON.stringify(state));render();}
-     else if(!state.events.length && data.events.length){state={...state,...data,view:state.view};localStorage.setItem(KEY,JSON.stringify(state));render();}
-   }
-   return true;
- }catch(e){console.error(e);return false}finally{syncBusy=false}
+ if(!syncCode)return false;
+ return queueSync(async()=>{
+   try{
+     const data=await syncRpc("get_shared_schedule",{p_code:syncCode});
+     if(data&&data.events&&Array.isArray(data.events)){
+       const remoteRev=Number(data._syncUpdatedAt)||0;
+       const localRev=Number(state._syncUpdatedAt)||0;
+       const shouldReplace=replace && (remoteRev===0 || localRev===0 || remoteRev>=localRev);
+       if(shouldReplace){
+         const keepView=state.view;
+         state={...state,...data,view:keepView};
+         localStorage.setItem(KEY,JSON.stringify(state));
+         materializeRecurring();
+         localStorage.setItem(KEY,JSON.stringify(state));
+         render();
+       }
+     }
+     return true;
+   }catch(e){console.error("sync pull",e);return false}
+ });
 }
 async function syncPush(){
- if(!syncCode||syncBusy)return false; syncBusy=true;
- try{await syncRpc("save_shared_schedule",{p_code:syncCode,p_data:syncPayload()});return true}catch(e){console.error(e);return false}finally{syncBusy=false}
+ if(!syncCode)return false;
+ return queueSync(async()=>{
+   try{
+     await syncRpc("save_shared_schedule",{p_code:syncCode,p_data:syncPayload()});
+     return true;
+   }catch(e){console.error("sync push",e);return false}
+ });
 }
-function startSyncPolling(){if(syncTimer)clearInterval(syncTimer);if(syncCode)syncTimer=setInterval(()=>syncPull(true),30000)}
+function startSyncPolling(){
+ if(syncTimer)clearInterval(syncTimer);
+ if(syncCode)syncTimer=setInterval(()=>syncPull(true),5000);
+}
 function stopSyncPolling(){if(syncTimer){clearInterval(syncTimer);syncTimer=null}}
 
 function suppressImmediateAlarm(id,start,end){
@@ -633,6 +661,8 @@ function checkAlarms(){
 function render(){document.getElementById("root").innerHTML=state.view==="child"?child():parent()}
 render();
 if(syncCode){syncPull(true);startSyncPolling()}
+window.addEventListener("focus",()=>{if(syncCode)syncPull(true)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&syncCode)syncPull(true)});
 setInterval(()=>{
  const changed=materializeRecurring();
  checkAlarms();
