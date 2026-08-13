@@ -32,7 +32,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}
 .time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}
 .eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}
-.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.event .doneBtn,.pastDone{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap;flex:0 0 auto}.event.finished{opacity:.72}.check{font-weight:950;color:#3a8b61;white-space:nowrap;flex:0 0 auto}.remaining{font-size:20px;font-weight:950;margin-top:4px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer{margin-left:auto}.clockRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.miniClock{width:76px;height:76px}.clockWrap{position:relative;display:inline-block}.clockWrap .clock{margin:18px 0}.clock .arc{transform:rotate(-90deg);transform-origin:50% 50%}.alarm{display:inline-flex;align-items:center;gap:8px;margin-top:8px}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}
+.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.event .doneBtn,.pastDone{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap;flex:0 0 auto}.event .doneCheck{min-width:28px;width:28px;padding:4px;font-size:18px;color:#3a8b61}.event.finished{opacity:.72}.check{font-weight:950;color:#3a8b61;white-space:nowrap;flex:0 0 auto}.remaining{font-size:20px;font-weight:950;margin-top:4px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer{margin-left:auto}.clockRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.miniClock{width:76px;height:76px}.clockWrap{position:relative;display:inline-block}.clockWrap .clock{margin:18px 0}.clock .arc{transform:rotate(-90deg);transform-origin:50% 50%}.alarm{display:inline-flex;align-items:center;gap:8px;margin-top:8px}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}
 .nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
 .parent{max-width:1050px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--grid);border-radius:18px;padding:18px;margin-bottom:14px}.card h2{font-size:19px;margin:0 0 8px}.muted{font-size:13px;color:var(--muted);line-height:1.5}
 .candidate{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--grid);border-radius:12px;margin:7px 0}.candidate input{width:21px;height:21px}.candidate b{min-width:105px}.primary{background:#5b70dc;color:#fff;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}
@@ -236,7 +236,7 @@ function child(){
    return `<div class="event ${fin?"finished":""}" style="top:${top}px;height:${Math.max(43,h-5)}px;background:${palette[e.type]||palette.other}">
     <span class="ico">${icon[e.type]||"⭐"}</span><span class="nm">${e.name}</span>
     <span class="when">${dur(e.start,e.end)}</span>
-    ${fin?`<span class="check">✔️おわった！</span><button class="doneBtn" onclick="event.stopPropagation();toggleDone(${e.id})">とりけす</button>`:`<button class="doneBtn" onclick="event.stopPropagation();toggleDone(${e.id})">おわった</button>`}
+    ${fin?`<button class="doneBtn doneCheck" title="おわった！を取り消す" aria-label="おわったを取り消す" onclick="event.stopPropagation();toggleDone(${e.id})">✓</button>`:`<button class="doneBtn" onclick="event.stopPropagation();toggleDone(${e.id})">おわった</button>`}
    </div>`
  }).join("");
  let nt=(n-from)/step*H;
@@ -362,6 +362,13 @@ function parent(){
  <main class="parent">
  <section class="card syncPanel">
 <h2>📱 iPad・iPhoneで予定を共有</h2>
+${syncCode ? `
+<div id="syncConnected">
+<div>共有コード：<span class="syncCode" id="syncCodeDisplay">${hifiEsc(syncCode)}</span></div>
+<div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
+<div class="syncStatus" id="syncStatus">同期中…</div>
+</div>
+` : `
 <div id="syncSetup">
 <p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p>
 <div class="syncRow"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"></div>
@@ -371,11 +378,7 @@ function parent(){
 </div>
 <div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div>
 </div>
-<div id="syncConnected" style="display:none">
-<div>共有コード：<span class="syncCode" id="syncCodeDisplay"></span></div>
-<div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
-<div class="syncStatus" id="syncStatus">同期中…</div>
-</div>
+`}
 </section><section class="card"><h2>☀️ 今日のハイファイ</h2>
 <p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" onclick="window.open('https://hifi-calendar.vercel.app','_blank')">↗ ハイファイを開く</button><button class="edit" onclick="focusHifiPaste()">📝 貼り付け欄へ</button></div>
@@ -630,7 +633,12 @@ async function createSyncShare(){
  try{
   const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:state});
   if(error){console.error(error);alert("共有帳を作れませんでした。別のコードで試してね。");return}
-  syncCode=code;localStorage.setItem("kidsClockSyncCode",code);syncUI();setSyncStatus("共有帳を作りました");startSync();
+  syncCode=code;
+  localStorage.setItem("kidsClockSyncCode",code);
+  state.view="parent";
+  syncUI();
+  setSyncStatus("共有帳を作りました");
+  startSync(false);
  }catch(e){console.error(e);alert("接続できませんでした。")}
 }
 async function joinSyncShare(){
@@ -654,7 +662,8 @@ async function syncNow(push=false){
   }else{
    const data=await syncRead(syncCode);
    if(data&&Array.isArray(data.events)){
-    state={...state,...data};
+    const keepView=state.view;
+    state={...state,...data,view:keepView};
     localStorage.setItem(KEY,JSON.stringify(state));
     render();
    }
@@ -663,7 +672,7 @@ async function syncNow(push=false){
  }catch(e){console.warn("sync",e);setSyncStatus("同期できませんでした")}
  finally{syncBusy=false}
 }
-function startSync(){if(syncTimer)clearInterval(syncTimer);syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
+function startSync(immediatePull=true){if(syncTimer)clearInterval(syncTimer);if(immediatePull)syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
 function disconnectSync(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem("kidsClockSyncCode");syncCode=null;if(syncTimer)clearInterval(syncTimer);syncUI()}
 async function initSync(){
  try{
