@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>きょうのよてい</title>
+<style>
+:root{
+ --bg:#f6f7fb;--paper:#fff;--ink:#243047;--muted:#7a8497;--grid:#e2e6ee;
+ --red:#ef5350;--study:#d9f0ff;--game:#ffe7a8;--hifi:#e7dcff;--bath:#d8f3e5;--meal:#ffe0d5;--sleep:#dce4ff;--other:#e9edf2;
+}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.header{height:62px;background:#fff;border-bottom:1px solid var(--grid);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:10}
+.logo{font-size:21px;font-weight:900}.switch{display:flex;gap:6px}.switch button{padding:8px 14px;border-radius:12px;background:#eef1f6;color:var(--ink);font-weight:800}.switch .on{background:var(--ink);color:white}
+.child{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(330px,42%) 1fr;overflow:hidden}
+.now{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;background:linear-gradient(180deg,#fcfdff,#f1f4fa);border-right:1px solid var(--grid)}
+.kicker{font-size:16px;font-weight:900;color:#6475c9}.nowName{font-size:40px;line-height:1.15;font-weight:950;margin-top:8px}.nowHint{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}
+.clock{width:min(260px,50vh);height:min(260px,50vh);margin:18px 0;position:relative;border-radius:50%;background:#fff;border:7px solid #e1e5ee;box-shadow:0 10px 28px #24304718}
+.clock:before{content:"";position:absolute;inset:9%;border:1px solid #edf0f5;border-radius:50%}
+.clock .num{position:absolute;inset:0;text-align:center;padding-top:9px;font-size:18px;font-weight:900}
+.clock .tick{position:absolute;left:50%;top:4%;width:2px;height:6%;background:#9aa4b5;transform-origin:50% 800%;opacity:.8}
+.clock .hands{position:absolute;inset:0}.hand{position:absolute;left:50%;top:50%;height:31%;width:5px;background:var(--ink);border-radius:5px;transform-origin:50% 100%;z-index:3}.hand.minute{height:40%;width:4px}.hub{position:absolute;left:50%;top:50%;width:15px;height:15px;background:var(--ink);border-radius:50%;transform:translate(-50%,-50%);z-index:5}
+.arc{position:absolute;inset:1%;border-radius:50%;z-index:1}
+.clockLegend{font-size:13px;font-weight:800;color:var(--muted);margin-top:-8px}
+.next{margin-top:14px;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:12px 24px;min-width:min(360px,90%);box-shadow:0 8px 22px #2430470d}
+.next small{display:block;color:var(--muted);font-weight:900}.next strong{font-size:24px;display:block;margin-top:2px}
+.timelineArea{overflow:auto;padding:26px 18px 30px;background:#fafbfe}
+.timeline{position:relative;width:min(100%,620px);min-width:0;margin:0 auto}
+.hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}
+.time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}
+.eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}
+.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.event .doneBtn,.pastDone{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap;flex:0 0 auto}.event.finished{opacity:.72}.check{font-weight:950;color:#3a8b61;white-space:nowrap;flex:0 0 auto}.remaining{font-size:20px;font-weight:950;margin-top:4px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer{margin-left:auto}.clockRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.miniClock{width:76px;height:76px}.clockWrap{position:relative;display:inline-block}.clockWrap .clock{margin:18px 0}.clock .arc{transform:rotate(-90deg);transform-origin:50% 50%}.alarm{display:inline-flex;align-items:center;gap:8px;margin-top:8px}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}
+.nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
+.parent{max-width:1050px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--grid);border-radius:18px;padding:18px;margin-bottom:14px}.card h2{font-size:19px;margin:0 0 8px}.muted{font-size:13px;color:var(--muted);line-height:1.5}
+.candidate{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--grid);border-radius:12px;margin:7px 0}.candidate input{width:21px;height:21px}.candidate b{min-width:105px}.primary{background:#5b70dc;color:#fff;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}
+.form{display:grid;grid-template-columns:1fr 1fr 1.3fr 1.5fr auto;gap:8px}.form input,.form select{padding:10px;border:1px solid var(--grid);border-radius:10px;background:#fff}
+.list{display:grid;gap:7px}.item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fafbfe;border:1px solid var(--grid);border-radius:11px}.item .spacer{margin-left:auto}.item button{border:0;border-radius:8px;padding:7px 9px;font-weight:900}.edit{background:#eef1ff;color:#465cc0}.doneBtn{background:#e8f7ef;color:#327c57}.del{background:#fff0f0;color:#c44;border-radius:8px;padding:7px 9px}
+@media(max-width:650px){.child{grid-template-columns:1fr;height:auto;overflow:visible}.now{min-height:calc(100vh - 62px);border-right:0}.timelineArea{height:600px}.form{grid-template-columns:1fr 1fr}.nowName{font-size:34px}}
+@media(max-width:650px){
+  .child{grid-template-columns:1fr !important;height:auto;overflow:visible}
+  .now{min-height:auto;border-right:0}
+  .timelineArea{height:600px;overflow:auto;border-top:1px solid var(--grid)}
+  .timeline{width:100%;min-width:0}
+}
+
+.extraClocks{display:flex;gap:6px;justify-content:flex-start;align-items:flex-start;flex-wrap:wrap;margin:0 0 4px 0}
+.miniClock{width:78px;height:78px;display:block}
+.miniClock svg{display:block}
+.clockSvg,.miniClockSvg{display:block}
+
+.clockWrap{width:100%;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;box-sizing:border-box}
+.clockWrap .clockSvg{flex:0 0 auto;margin:0 auto}
+.clockMiniWrap{width:78px;min-height:78px}
+.extraClocks{width:100%;display:flex;gap:6px;justify-content:flex-start;align-items:flex-start;flex-wrap:wrap;margin:0 0 6px;padding-left:4px;box-sizing:border-box}
+.miniClock{width:78px;height:78px;flex:0 0 78px}
+.clockLegend{margin-top:8px;line-height:1.35}
+
+.alarmBox{margin-top:12px;padding:10px 12px;border:1px solid var(--grid);border-radius:12px;background:#fafbfe;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.alarmBox label{font-weight:800}.repeatEdit{margin-top:8px}
+.hifiStatus{min-height:20px;margin:5px 0}
+
+.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{box-sizing:border-box;min-width:0;width:100%}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addRowButtons button{width:100%;min-width:0}.hifiPaste{display:block;width:100%;min-height:140px;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px 18px 78px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;box-sizing:border-box;width:100%}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}@media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px 16px 70px minmax(0,1fr)}}
+
+.originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}
+
+@media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timeline{width:100%;min-width:0}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event .ico{font-size:18px}.event{gap:5px;padding:6px 7px}}
+.modalActions .secondaryCancel{background:#eef1f6;color:#667085;border:0}.modalActions .saveMain{min-width:120px;font-size:17px;font-weight:950}
+.syncRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.syncRow input{flex:1 1 180px;min-width:0;padding:10px;border:1px solid var(--grid);border-radius:10px}.syncBtn{border:0;border-radius:10px;padding:10px 13px;font-weight:900;background:#eef1ff;color:#465cc0}.syncBtn.primarySync{background:#5b70dc;color:#fff}.syncStatus{margin-top:8px;min-height:20px}.syncCode{font-weight:950;letter-spacing:.08em}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body>
+<div id="root"></div>
+<script>
+const KEY="kidsScheduleV2";
+const palette={study:"#d9f0ff",game:"#ffe7a8",hifi:"#e7dcff",bath:"#d8f3e5",meal:"#ffe0d5",sleep:"#dce4ff",other:"#e9edf2"};
+const icon={study:"📚",game:"🎮",hifi:"🧑‍💻",bath:"🛁",meal:"🍚",sleep:"🛏️",other:"⭐"};
+const initial=[
+{id:1,start:"09:00",end:"09:30",type:"study",name:"ひらがな"},
+{id:2,start:"10:00",end:"11:00",type:"game",name:"ゲーム"},
+{id:3,start:"11:00",end:"11:30",type:"hifi",name:"ハイファイ・さんすう"},
+{id:4,start:"14:00",end:"14:30",type:"study",name:"迷路"},
+{id:5,start:"15:00",end:"16:00",type:"game",name:"ゲーム"},
+{id:6,start:"20:00",end:"21:00",type:"bath",name:"おふろ"},
+{id:7,start:"21:00",end:"21:30",type:"sleep",name:"ねる"}
+];
+const sampleHifi=[
+{id:"h1",start:"09:30",end:"10:00",type:"hifi",name:"ハイファイ・えいご"},
+{id:"h2",start:"11:00",end:"11:30",type:"hifi",name:"ハイファイ・さんすう"},
+{id:"h3",start:"13:30",end:"14:00",type:"hifi",name:"ハイファイ・おんがく"},
+{id:"h4",start:"16:30",end:"17:00",type:"hifi",name:"ハイファイ・たいそう"}
+];
+let rawState=null;
+try{rawState=JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){rawState=null}
+const BUILTIN_TESTS=initial.map(e=>({id:e.id,start:e.start,end:e.end,name:e.name}));
+function isBuiltinTestEvent(e){
+ return BUILTIN_TESTS.some(t=>e&&e.id===t.id&&e.start===t.start&&e.end===t.end&&e.name===t.name);
+}
+let state=rawState&&Array.isArray(rawState.events)
+ ? {...rawState,events:rawState.events.filter(e=>!isBuiltinTestEvent(e))}
+ : {events:[],view:"child",picked:[],recurringTemplates:[]};
+if(!state.picked)state.picked=[];
+if(!state.recurringTemplates)state.recurringTemplates=[];
+function todayKey(){
+ let d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function weekday(){return new Date().getDay()}
+function applies(rule,day){
+ if(rule.repeat==="daily")return true;
+ if(rule.repeat==="weekdays")return day>=1&&day<=5;
+ if(rule.repeat==="custom")return (rule.days||[]).includes(day);
+ return false;
+}
+function materializeRecurring(){
+ const day=weekday(),date=todayKey();
+ state.events.forEach(e=>{if(!e.dateKey)e.dateKey=date});
+ for(const r of (state.recurringTemplates||[])){
+   if(!applies(r,day))continue;
+   if(state.events.some(e=>e.seriesId===r.seriesId&&e.dateKey===date))continue;
+   state.events.push({...r,id:Date.now()+Math.random(),dateKey:date,seriesId:r.seriesId,done:false});
+ }
+}
+
+state.events.forEach(e=>{
+ if(!e.dateKey)e.dateKey=todayKey();
+ if(e.alarmStart===undefined)e.alarmStart=true;
+ if(e.alarmEnd===undefined)e.alarmEnd=true;
+});
+materializeRecurring();
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(state));
+ if(syncCode) syncPush();
+}
+
+const SUPABASE_URL="https://kxahgtbcmxcxvaupyuhf.supabase.co";
+const SUPABASE_KEY="sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y";
+const SYNC_CODE_KEY="kidsScheduleSyncCode";
+let supa=null, syncCode=localStorage.getItem(SYNC_CODE_KEY)||"", syncBusy=false, syncTimer=null;
+try{ if(window.supabase?.createClient) supa=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); }catch(_){supa=null}
+function setSyncCode(c){syncCode=String(c||"").trim();if(syncCode)localStorage.setItem(SYNC_CODE_KEY,syncCode);else localStorage.removeItem(SYNC_CODE_KEY)}
+function randomSyncCode(){return String(Math.floor(100000+Math.random()*900000))}
+function syncPayload(){return {...state,view:undefined,picked:[],_syncVersion:1}}
+async function syncRpc(name,args){
+ if(!supa)throw new Error("Supabase client unavailable");
+ const {data,error}=await supa.rpc(name,args); if(error)throw error; return data;
+}
+async function createSync(){
+ const input=document.getElementById("syncCodeInput");
+ let code=(input?.value||"").trim()||randomSyncCode();
+ if(!/^\d{6}$/.test(code)){alert("共有コードは6桁の数字にしてね");return}
+ const status=document.getElementById("syncStatus"); if(status)status.textContent="共有帳を作っています…";
+ try{const id=await syncRpc("create_shared_schedule",{p_code:code,p_data:syncPayload()});setSyncCode(code);if(status)status.textContent=`共有コード ${code} をこの端末に設定しました。`;render();await syncPull(false)}
+ catch(e){if(status)status.textContent="共有帳を作れませんでした。コードが既に使われている場合は別の6桁を試してね。";console.error(e)}
+}
+async function joinSync(){
+ const code=(document.getElementById("syncCodeInput")?.value||"").trim();
+ const status=document.getElementById("syncStatus");
+ if(!/^\d{6}$/.test(code)){if(status)status.textContent="6桁の共有コードを入力してね。";return}
+ if(status)status.textContent="共有帳につないでいます…";
+ try{await syncRpc("join_shared_schedule",{p_code:code});setSyncCode(code);await syncPull(true);if(status)status.textContent="接続しました。iPadとiPhoneで同じ予定が使えます。";render()}
+ catch(e){if(status)status.textContent="つなげませんでした。共有コードを確認してね。";console.error(e)}
+}
+async function syncPull(replace=true){
+ if(!syncCode||syncBusy)return false; syncBusy=true;
+ try{const data=await syncRpc("get_shared_schedule",{p_code:syncCode});
+   if(data&&data.events&&Array.isArray(data.events)){
+     if(replace){state={...state,...data,view:state.view};localStorage.setItem(KEY,JSON.stringify(state));materializeRecurring();localStorage.setItem(KEY,JSON.stringify(state));render();}
+     else if(!state.events.length && data.events.length){state={...state,...data,view:state.view};localStorage.setItem(KEY,JSON.stringify(state));render();}
+   }
+   return true;
+ }catch(e){console.error(e);return false}finally{syncBusy=false}
+}
+async function syncPush(){
+ if(!syncCode||syncBusy)return false; syncBusy=true;
+ try{await syncRpc("save_shared_schedule",{p_code:syncCode,p_data:syncPayload()});return true}catch(e){console.error(e);return false}finally{syncBusy=false}
+}
+function startSyncPolling(){if(syncTimer)clearInterval(syncTimer);if(syncCode)syncTimer=setInterval(()=>syncPull(true),30000)}
+function stopSyncPolling(){if(syncTimer){clearInterval(syncTimer);syncTimer=null}}
+
+function suppressImmediateAlarm(id,start,end){
+ const n=now();
+ const date=todayKey();
+ if(start && Math.abs(n-m(start))<1.5)firedAlarms.add(date+"-"+id+"-start");
+ if(end && Math.abs(n-m(end))<1.5)firedAlarms.add(date+"-"+id+"-end");
+}
+function m(s){
+ let z=String(s||"").trim().replace(/[：．。]/g,":"); let h,x;
+ if(z.includes(":"))[h,x]=z.split(":").map(Number);
+ else if(/^\d{3,4}$/.test(z)){z=z.padStart(4,"0");h=+z.slice(0,2);x=+z.slice(2)}
+ else return NaN;
+ return h>=0&&h<=23&&x>=0&&x<=59?h*60+x:NaN;
+}
+function fmtTime(s){
+ let z=String(s||"").trim().replace(/[：．。]/g,":"); let h,x;
+ if(z.includes(":"))[h,x]=z.split(":").map(Number);
+ else if(/^\d{3,4}$/.test(z)){z=z.padStart(4,"0");h=+z.slice(0,2);x=+z.slice(2)}
+ else return "";
+ return h>=0&&h<=23&&x>=0&&x<=59?String(h).padStart(2,"0")+":"+String(x).padStart(2,"0"):"";
+}
+function dur(a,b){let x=m(b)-m(a);return x<60?x+"ぷん":x%60?Math.floor(x/60)+"じかん"+x%60+"ぷん":Math.floor(x/60)+"じかん"}
+function now(){let d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
+function cur(){let n=now();return state.events.find(e=>m(e.start)<=n&&n<m(e.end))}
+function nxt(){let n=now();return [...state.events].filter(e=>(e.dateKey||todayKey())===todayKey()&&m(e.start)>n).sort((a,b)=>m(a.start)-m(b.start))[0]}
+function clock(ev,n,mini=false,forcedMinutes=null){
+  const total=ev?Math.max(0,m(ev.end)-m(ev.start)):0;
+  const remaining=forcedMinutes!==null
+    ? Math.max(0,forcedMinutes)
+    : (ev && !mini ? Math.max(0,m(ev.end)-n) : total);
+  const minutes=Math.min(remaining,60);
+  const size=mini?78:250;
+  const outer=mini?47:47;
+  const inner=mini?39:38;
+
+  function sector(mins){
+    if(mins<=0)return "";
+    const steps=Math.max(1,Math.ceil(mins));
+    const pts=[];
+    for(let i=0;i<=steps;i++){
+      const deg=Math.min(mins,i)*6;
+      const a=(deg-90)*Math.PI/180;
+      pts.push(`${(50+outer*Math.cos(a)).toFixed(3)},${(50+outer*Math.sin(a)).toFixed(3)}`);
+    }
+    for(let i=steps;i>=0;i--){
+      const deg=Math.min(mins,i)*6;
+      const a=(deg-90)*Math.PI/180;
+      pts.push(`${(50+inner*Math.cos(a)).toFixed(3)},${(50+inner*Math.sin(a)).toFixed(3)}`);
+    }
+    return `<polygon points="${pts.join(" ")}" fill="#bfe8ff"/>`;
+  }
+
+  let ticks="";
+  if(!mini){
+    for(let i=0;i<60;i++){
+      const a=i*6*Math.PI/180;
+      const r1=i%5===0?42:44,r2=47;
+      const x1=50+r1*Math.sin(a),y1=50-r1*Math.cos(a);
+      const x2=50+r2*Math.sin(a),y2=50-r2*Math.cos(a);
+      ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%5===0?'#8792a5':'#cbd1dc'}" stroke-width="${i%5===0?1.2:.65}"/>`;
+    }
+  }
+
+  let extra="";
+  if(remaining>60&&!mini){
+    const afterMain=remaining-60;
+    const full=Math.floor(afterMain/60),rem=afterMain%60;
+    for(let i=0;i<full;i++)extra+=`<div class="miniClock">${clock(null,0,true,60)}</div>`;
+    if(rem)extra+=`<div class="miniClock">${clock(null,0,true,rem)}</div>`;
+  }
+
+  // The hand represents the remaining minutes, not the current clock time.
+  // It appears only when the final (less-than-60-minute) clock is active.
+  const showHand=remaining<=60;
+  const handMinutes=Math.min(Math.max(remaining,0),60);
+  const ha=(handMinutes*6-90)*Math.PI/180;
+  const hx=50+23*Math.cos(ha),hy=50+23*Math.sin(ha);
+
+  return `<div class="clockWrap ${mini?'clockMiniWrap':''}">
+    ${extra?`<div class="extraClocks">${extra}</div>`:""}
+    <svg class="${mini?'miniClockSvg':'clockSvg'}" viewBox="0 0 100 100" aria-label="60分時計" style="width:${size}px;height:${size}px;display:block">
+      <circle cx="50" cy="50" r="${outer}" fill="#fff" stroke="#e4e8ef" stroke-width="2.5"/>
+      ${sector(minutes)}
+      ${ticks}
+      ${!mini?`<text x="50" y="13" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">00</text>
+      <text x="88" y="52" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">15</text>
+      <text x="50" y="94" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">30</text>
+      <text x="12" y="52" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">45</text>
+      ${showHand?`<line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="#455064" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="50" r="2.8" fill="#455064"/>`:""}`:""}
+    </svg>
+  </div>`;
+}
+
+function child(){
+ const n=now(),c=cur(),q=nxt(),from=8*60,to=22*60,step=30,H=42;
+ let previous=[...state.events].filter(e=>(e.dateKey||todayKey())===todayKey()&&m(e.end)<=n&&!e.done).sort((a,b)=>m(b.end)-m(a.end))[0];
+ let hours="";for(let t=from;t<=to;t+=30)hours+=`<div class="hour"><div class="time">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`;
+ let events=state.events.filter(e=>(e.dateKey||todayKey())===todayKey()).map(e=>{
+   let top=(m(e.start)-from)/step*H,h=(m(e.end)-m(e.start))/step*H;
+   let fin=e.done;
+   return `<div class="event ${fin?"finished":""}" style="top:${top}px;height:${Math.max(43,h-5)}px;background:${palette[e.type]||palette.other}">
+    <span class="ico">${icon[e.type]||"⭐"}</span><span class="nm">${e.name}</span>
+    <span class="when">${dur(e.start,e.end)}</span>
+    ${fin?'<span class="check">✔️おわった！</span>':`<button class="doneBtn" onclick="event.stopPropagation();doneEvent(${e.id})">おわった</button>`}
+   </div>`
+ }).join("");
+ let nt=(n-from)/step*H;
+ let until=c?m(c.end):q?m(q.start):null;
+ let rem=until==null?0:Math.max(0,Math.ceil(until-n));
+ return `<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button onclick="state.view='parent';render()">おとな</button></div></header>
+ <main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${c?icon[c.type]+" "+c.name:"🌱 じゆうじかん"}</div><div class="nowHint">${c?"これを やろう！":"つぎの よていまで ゆっくりしよう"}</div>
+ ${clock(c,n)}
+ <div class="clockLegend">${c?"60分で1周。必要な時間を分だけ塗っています":"つぎのよていまで"}</div>
+ ${until!=null?`<div class="remaining">${fmtTime(c?c.end:q.start)}まで。あと${rem}分</div>`:""}
+ ${c&&!c.done?`<button class="primary" onclick="doneEvent(${c.id})">おわった！</button>`:""}
+ ${previous?`<div class="past"><span>まえの予定</span><span class="pname">${icon[previous.type]} ${previous.name}</span><span class="spacer"></span><button class="pastDone" onclick="doneEvent(${previous.id})">おわった</button></div>`:""}
+ <div class="next"><small>つぎは</small><strong>${q?q.start+"〜 "+icon[q.type]+" "+q.name:"🌙 きょうは おしまい"}</strong></div></section>
+ <section class="timelineArea"><div class="timeline" style="height:${(to-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${nt}px"><span class="nowDot"></span></div></div></section></main>`
+}
+
+
+
+
+let hifiCandidates=[];
+const HIFI_NOISE=["ファミリータイム","年齢フリー","初級","中級","上級","ベイビー","学力UP","STEAM教育","運動","音楽","お勉強","じゅんびなしOK","くわしく見る"];
+function normalizeHifi(s){return String(s==null?"":s).replace(/[\u200b\u200c\ufeff]/g,"").replace(/^[\s•●○◯▪︎■◆◇]+/,"").trim()}
+function isHifiTime(s){return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(normalizeHifi(s))}
+function isHifiNoise(s){
+ s=normalizeHifi(s);
+ if(!s)return true;
+ if(HIFI_NOISE.includes(s)||/^年齢フリー$/.test(s)||/^ひとり参加の目安/.test(s))return true;
+ if(/^\d+\s*[～〜-]\s*\d+歳目安$/.test(s))return true;
+ if(/^(?:さおり|れいか|けんた|なつ|なつほ|さちこ|まる|たけ)先生\s*[>＞›]?$/.test(s))return true;
+ if(/^先生\s*[>＞›]?$/.test(s)||/^hifi-calendar\.vercel\.app$/i.test(s)||/^\d+%$/.test(s))return true;
+ return false;
+}
+function isLikelyLessonTitle(s){
+ s=normalizeHifi(s);
+ return !!s && !isHifiTime(s) && !isHifiNoise(s) && s.length>=3 && !/^\d{1,2}:/.test(s);
+}
+function safeHifiCandidate(start,name){
+ const s=fmtTime(start), n=normalizeHifi(name);
+ if(!s||!n||n==="undefined"||n==="null"||n.length<3)return null;
+ const endMin=m(s)+30;
+ const end=`${String(Math.floor(endMin/60)%24).padStart(2,"0")}:${String(endMin%60).padStart(2,"0")}`;
+ return {start:s,end,name:n,selected:false};
+}
+function parseHifiText(text){
+ const lines=String(text==null?"":text).split(/\r?\n/).map(normalizeHifi).filter(Boolean);
+ const positions=[];
+ for(let i=0;i<lines.length;i++)if(isHifiTime(lines[i]))positions.push({t:lines[i],i});
+ const out=[];
+ for(let k=0;k<positions.length;k++){
+  const pos=positions[k].i, next=k+1<positions.length?positions[k+1].i:lines.length;
+  const block=lines.slice(pos+1,next);
+  const candidates=[];
+  for(let i=0;i<block.length;i++){
+   const s=block[i];
+   if(!isLikelyLessonTitle(s))continue;
+   if(s==="ラジオ体操" && block.slice(i+1).some(x=>/けんた先生と一緒にラジオ体操/.test(x)))continue;
+   candidates.push(s);
+  }
+  if(!candidates.length)continue;
+  const name=candidates.slice().sort((a,b)=>b.length-a.length)[0];
+  const c=safeHifiCandidate(positions[k].t,name);
+  if(c)out.push(c);
+ }
+ return out.filter((x,i,a)=>a.findIndex(y=>y.start===x.start&&y.name===x.name)===i);
+}
+function hifiEsc(s){
+ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function renderHifiCandidates(){
+ const valid=Array.isArray(hifiCandidates)?hifiCandidates.filter(x=>x&&typeof x==="object"&&x.start&&x.end&&x.name&&String(x.name)!=="undefined"):[]; 
+ hifiCandidates=valid;
+ if(!valid.length)return "";
+ return `<div class="hifiCandidateList">${valid.map((x,i)=>`<div class="hifiCandidate" data-hi="${i}">
+  <input class="hifiCheck" type="checkbox" aria-label="この予定を追加" onchange="setHifiCandidate(${i},'selected',this.checked)">
+  <input class="hifiTime" value="${hifiEsc(x.start)}" inputmode="numeric" aria-label="開始時刻" onchange="setHifiCandidate(${i},'start',this.value)">
+  <span>〜</span>
+  <input class="hifiTime" value="${hifiEsc(x.end)}" inputmode="numeric" aria-label="終了時刻" onchange="setHifiCandidate(${i},'end',this.value)">
+  <input class="hifiTitle" value="${hifiEsc(x.name)}" aria-label="予定名" onchange="setHifiCandidate(${i},'name',this.value)">
+ </div>`).join("")}
+ <p class="muted">※終了時刻は最初30分で仮設定しています。必要なら変更してね。</p>
+ <button class="primary" style="width:100%;margin-top:9px" onclick="addHifiCandidates()">☑ 選択した予定を追加</button>
+ <div id="hifiAddStatus" class="muted" style="margin-top:7px"></div></div>`;
+}
+function setHifiCandidate(i,key,value){
+ if(!hifiCandidates[i])return;
+ const v=String(value==null?"":value);
+ hifiCandidates[i][key]=key==="selected"?!!value:v;
+}
+function parseHifiPaste(){
+ const el=document.getElementById("hifiPaste"),status=document.getElementById("hifiStatus");
+ hifiCandidates=parseHifiText(el?el.value:"");
+ if(status)status.textContent=hifiCandidates.length?`${hifiCandidates.length}件見つかりました。時間と内容を確認してね。`:"予定を見つけられませんでした。ハイファイの予定一覧をそのまま貼り付けてね。";
+ const box=document.getElementById("hifiCandidates");if(box)box.innerHTML=renderHifiCandidates();
+}
+function addHifiCandidates(){
+ const status=document.getElementById("hifiAddStatus");
+ try{
+  const selected=(Array.isArray(hifiCandidates)?hifiCandidates:[]).filter(x=>x&&x.selected!==false&&x.start&&x.end&&x.name&&String(x.name)!=="undefined");
+  if(!selected.length){if(status)status.textContent="追加する予定にチェックを入れてね。";return;}
+  let added=0,skipped=0;
+  for(const x of selected){
+   const s=fmtTime(x.start),e=fmtTime(x.end),name=normalizeHifi(x.name);
+   if(!s||!e||m(e)<=m(s)||!name){skipped++;continue;}
+   if(state.events.some(ev=>(ev.dateKey||todayKey())===todayKey()&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}
+   const newId=Date.now()+Math.random();
+   state.events.push({id:newId,dateKey:todayKey(),start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false});
+   suppressImmediateAlarm(newId,s,e);
+   added++;
+  }
+  hifiCandidates=[];
+  save();
+  render();
+  if(status&&skipped)status.textContent=`${added}件追加しました（${skipped}件は追加しませんでした）。`;
+ }catch(err){
+  if(status)status.textContent="追加中にエラーが出ました。候補の時間と内容を確認してね。";
+  console.error(err);
+ }
+}
+function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){el.focus();el.scrollIntoView({behavior:"smooth",block:"center"})}}
+function parent(){
+ let list=[...state.events].sort((a,b)=>m(a.start)-m(b.start));
+ return `<header class="header"><div class="logo">⚙️ おとなのよてい</div><div class="switch"><button onclick="state.view='child';render()">こども</button><button class="on">おとな</button></div></header>
+ <main class="parent">
+ <section class="card"><h2>☀️ 今日のハイファイ</h2>
+<p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" onclick="window.open('https://hifi-calendar.vercel.app','_blank')">↗ ハイファイを開く</button><button class="edit" onclick="focusHifiPaste()">📝 貼り付け欄へ</button></div>
+<textarea id="hifiPaste" class="hifiPaste" placeholder="ハイファイからコピーした文字をここに貼り付けてね"></textarea>
+<button class="primary" style="width:100%;margin-top:8px" onclick="parseHifiPaste()">🔎 貼り付けた文字から予定を作る</button>
+<div id="hifiStatus" class="muted" style="margin-top:7px"></div><div id="hifiCandidates">${renderHifiCandidates()}</div>
+</section>
+<section class="card"><h2>📱 iPad・iPhoneで予定を同期</h2>
+<p class="muted">同じ6桁の共有コードを使うと、2台で同じ予定帳を使えます。最初の1台で「共有帳を作る」、もう1台で「既存の共有帳につなぐ」を押してね。</p>
+<div class="syncRow"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6桁の共有コード" value="${hifiEsc(syncCode)}"><button class="syncBtn primarySync" onclick="createSync()">新しい共有帳を作る</button><button class="syncBtn" onclick="joinSync()">既存の共有帳につなぐ</button></div>
+<div class="syncStatus muted" id="syncStatus">${syncCode?`現在の共有コード：<span class="syncCode">${hifiEsc(syncCode)}</span>`:"まだ同期していません"}</div>
+</section>
+<section class="card"><h2>🔔 音</h2><button class="primary" onclick="testAudio()">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section><section class="card"><h2>➕ 予定を追加</h2>
+<div class="addRows"><div class="addRow">
+<input id="s" type="text" inputmode="numeric" placeholder="開始時間">
+<input id="e" type="text" inputmode="numeric" placeholder="終了時間">
+<select id="t"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
+<input id="n" placeholder="予定の内容">
+</div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
+</section>
+ <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section>
+ <section class="card"><h2>🔄 初期状態</h2><button class="del" onclick="reset()">試作データに戻す</button></section></main>
+ <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
+ <input id="ms" type="text" inputmode="numeric" placeholder="9:05"><input id="me" type="text" inputmode="numeric" placeholder="9:35">
+ <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
+ <input id="mn" placeholder="予定の名前">
+ <select id="mr"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select>
+ </div>
+ <div id="daysBox" class="days">${["日","月","火","水","木","金","土"].map((d,i)=>`<label><input type="checkbox" value="${i}">${d}</label>`).join("")}</div>
+ <div class="alarmBox"><b>🔔 アラーム</b><label><input id="alarmStart" type="checkbox" checked> 開始時に鳴らす</label><label><input id="alarmEnd" type="checkbox" checked> 終了時に鳴らす</label></div>
+ <div id="repeatEditBox" class="repeatEdit"></div>
+ <div class="modalActions"><button class="secondaryCancel" onclick="closeModal()">キャンセル</button><button class="primary saveMain" onclick="saveEvent()">保存</button></div></div></div>`
+}
+
+function pick(id){state.picked=state.picked.includes(id)?state.picked.filter(x=>x!==id):[...state.picked,id];save();render()}
+async function loadHifi(){
+ const status=document.getElementById("hifiStatus");
+ status.textContent="ハイファイの予定を読み込んでいます…";
+ try{
+   const res=await fetch("https://hifi-calendar.vercel.app/",{mode:"cors",cache:"no-store"});
+   const text=await res.text();
+   const doc=new DOMParser().parseFromString(text,"text/html");
+   const body=(doc.body?.innerText||"").replace(/\s+/g," ");
+   const found=[];
+   const re=/(\d{1,2}):(\d{2})\s*[〜～-]\s*(\d{1,2}):(\d{2})\s*([^\d]{1,40})/g;
+   let hit;
+   while((hit=re.exec(body))){
+     const st=fmtTime(`${hit[1]}:${hit[2]}`),en=fmtTime(`${hit[3]}:${hit[4]}`);
+     if(st&&en&&m(en)>m(st))found.push({id:"hf-"+found.length,start:st,end:en,type:"hifi",name:("ハイファイ・"+hit[5].trim()).slice(0,30)});
+   }
+   if(found.length){
+     const unique=found.filter((x,i,a)=>a.findIndex(y=>y.start===x.start&&y.end===x.end&&y.name===x.name)===i);
+     window.hifiLoaded=unique;state.picked=[];renderLegacyHifiCandidates(unique);
+     status.textContent=`${unique.length}件見つかりました。追加したい予定を選んでね。`;
+   }else{
+     status.textContent="このページから予定データを直接取得できませんでした。ハイファイを開いて確認してください。";
+   }
+ }catch(err){
+   status.textContent="自動取得できませんでした（外部サイトの制限の可能性があります）。「ハイファイを開く」から確認できます。";
+ }
+}
+function renderLegacyHifiCandidates(list){
+ const box=document.getElementById("hifiCandidates");if(!box)return;
+ box.innerHTML=list.map(x=>`<label class="candidate"><input type="checkbox" onchange="toggleLoadedHifi('${x.id}')"><b>${x.start}〜${x.end}</b><span>🧑‍💻 ${x.name.replace("ハイファイ・","")}</span></label>`).join("");
+}
+function toggleLoadedHifi(id){
+ state.picked=state.picked.includes(id)?state.picked.filter(x=>x!==id):[...state.picked,id];
+}
+
+function addHifi(){
+ let source=window.hifiLoaded||sampleHifi;
+ state.picked.forEach(id=>{
+   let x=source.find(y=>y.id===id);
+   if(x&&!state.events.some(e=>(e.dateKey||todayKey())===todayKey()&&e.start===x.start&&e.end===x.end&&e.name===x.name))
+     state.events.push({...x,id:Date.now()+Math.random(),done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:false});
+ });
+ state.picked=[];save();render()
+}
+function add(){
+ let s=fmtTime(document.getElementById("s").value),e=fmtTime(document.getElementById("e").value),t=document.getElementById("t").value,n=document.getElementById("n").value.trim()||defaultEventName(t);
+ if(!s||!e||m(e)<=m(s)){alert("時間を「9:05」のように入力してね");return}
+ const newId=Date.now();
+ state.events.push({id:newId,start:s,end:e,type:t,name:n,done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:false});
+ suppressImmediateAlarm(newId,s,e);save();render()
+}
+function doneEvent(id){let e=state.events.find(x=>x.id===id);if(e){e.done=true;save();render()}}
+let editingId=null;
+function openModal(id=null){
+ editingId=id;
+ let existing=id?state.events.find(x=>x.id===id):null;
+ let e=existing||{start:"",end:"",type:"study",name:"",repeat:"none",days:[],alarmStart:true,alarmEnd:false};
+ document.getElementById("modalTitle").textContent=id?"予定の時間変更":"予定を追加";
+ document.getElementById("ms").value=id?"":(e.start||"");
+ document.getElementById("me").value=id?"":(e.end||"");
+ document.getElementById("mt").value=e.type||"study";
+ document.getElementById("mn").value=id?(e.name||""):"";
+ document.getElementById("mr").value=e.repeat||"none";
+ document.getElementById("alarmStart").checked=e.alarmStart!==false;
+ document.getElementById("alarmEnd").checked=e.alarmEnd!==false;
+ document.querySelectorAll("#daysBox input").forEach(x=>x.checked=(e.days||[]).includes(Number(x.value)));
+ document.getElementById("daysBox").style.display=e.repeat==="custom"?"flex":"none";
+ document.getElementById("repeatEditBox").innerHTML=id
+   ? `<div class="originalTime">元の予定時間：<b>${e.start}〜${e.end}</b><br><small>変更後の時間を下の欄に入力してね。</small></div>`
+     +(e.repeat&&e.repeat!=="none"?`<small class="muted">繰り返し予定を編集すると、保存時に「今日だけ」か「明日以降も全部」を選べます。</small>`:"")
+   : `<small class="muted">開始・終了時間と予定内容を入力してね。</small>`;
+ document.getElementById("modalBack").style.display="flex";
+}
+function closeModal(){
+ if(!editingId){
+  const s=document.getElementById("ms").value.trim(),e=document.getElementById("me").value.trim(),n=document.getElementById("mn").value.trim();
+  if(s||e||n){
+   if(!confirm("入力した内容をキャンセルして閉じますか？"))return;
+  }
+ }
+ document.getElementById("modalBack").style.display="none";
+}
+
+function updateRecurringTemplate(obj,old){
+ const seriesId=old&&old.seriesId?old.seriesId:("series-"+Date.now()+"-"+Math.random());
+ const rule={seriesId,start:obj.start,end:obj.end,type:obj.type,name:obj.name,repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};
+ let i=(state.recurringTemplates||[]).findIndex(r=>r.seriesId===seriesId);
+ if(i>=0)state.recurringTemplates[i]=rule;else state.recurringTemplates.push(rule);
+ obj.seriesId=seriesId;
+ return obj;
+}
+const DEFAULT_EVENT_NAMES={bath:"おふろ",meal:"ごはん",game:"げーむ",study:"おべんきょう",free:"じゆうじかん",sleep:"ねる",hifi:"ハイファイ"};
+function defaultEventName(type){return DEFAULT_EVENT_NAMES[type]||"予定"}
+function saveEvent(){
+ let old=editingId?state.events.find(x=>x.id===editingId):null;
+ const sInput=document.getElementById("ms").value.trim();
+ const eInput=document.getElementById("me").value.trim();
+ const nameInput=document.getElementById("mn").value.trim();
+ let s=sInput?fmtTime(sInput):(old?old.start:"");
+ let e=eInput?fmtTime(eInput):(old?old.end:"");
+ let repeat=document.getElementById("mr").value;
+ let days=[...document.querySelectorAll("#daysBox input:checked")].map(x=>Number(x.value));
+ if(!s||!e||m(e)<=m(s)){alert("時間を「9:05」のように入力してね");return}
+ if(repeat==="custom"&&!days.length){alert("繰り返す曜日を1つ以上選んでね");return}
+
+ const type=document.getElementById("mt").value;
+ const name=nameInput||(old?old.name:defaultEventName(type));
+ let obj={start:s,end:e,type,name,
+          repeat,days,done:old?!!old.done:false,dateKey:old&&old.dateKey?old.dateKey:todayKey(),
+          alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked};
+
+ if(editingId){
+   if(old&&old.repeat&&old.repeat!=="none"){
+     let all=confirm("この繰り返し予定を、明日以降もすべて変更しますか？\n\n［OK］明日以降も全部変更\n［キャンセル］今日のこの予定だけ変更");
+     if(all){
+       obj=updateRecurringTemplate(obj,old);
+       obj.id=editingId;
+       state.events=state.events.map(x=>x.id===editingId?obj:x);
+     }else{
+       obj.id=editingId;obj.repeat="none";obj.days=[];obj.seriesId=undefined;
+       state.events=state.events.map(x=>x.id===editingId?obj:x);
+     }
+   }else{
+     obj.id=editingId;obj.seriesId=old&&old.seriesId;
+     if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,old);
+     state.events=state.events.map(x=>x.id===editingId?obj:x);
+   }
+ }else{
+   obj.id=Date.now();
+   if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,null);
+   state.events.push(obj);
+ }
+ materializeRecurring();save();closeModal();render()
+}
+function del(id){
+ let e=state.events.find(x=>x.id===id);
+ if(e&&e.seriesId&&e.repeat&&e.repeat!=="none"){
+   if(confirm("繰り返し予定です。今日の予定だけ削除しますか？")){state.events=state.events.filter(x=>x.id!==id);save();render()}
+   return;
+ }
+ state.events=state.events.filter(e=>e.id!==id);save();render()
+}
+function reset(){if(confirm("試作データに戻しますか？")){localStorage.removeItem(KEY);location.reload()}}
+
+let audioCtx=null;
+let firedAlarms=new Set();
+async function unlockAudio(){
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)return false;
+  if(!audioCtx)audioCtx=new C();
+  if(audioCtx.state==="suspended")await audioCtx.resume();
+  return audioCtx.state==="running";
+ }catch(e){return false}
+}
+async function playAlarm(){
+ const ok=await unlockAudio();if(!ok)return false;
+ try{
+  const notes=[[523.25,.42],[659.25,.42],[783.99,.48],[659.25,.42],[523.25,2.10]];
+  const gap=.035,now=audioCtx.currentTime;let t=now;
+  for(const [freq,dur] of notes){
+   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+   o.type="sine";o.frequency.setValueAtTime(freq,t);
+   g.gain.setValueAtTime(.0001,t);
+   g.gain.exponentialRampToValueAtTime(.20,t+.035);
+   g.gain.setValueAtTime(.20,t+Math.max(.04,dur-.14));
+   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);
+   t+=dur+gap;
+  }
+  return true;
+ }catch(e){return false}
+}
+async function testAudio(){
+ const s=document.getElementById("audioStatus"),ok=await playAlarm();
+ if(s)s.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";
+}
+
+function checkAlarms(){
+ const n=now(),date=todayKey();
+ for(const e of state.events.filter(x=>(x.dateKey||date)===date)){
+   const s=m(e.start),en=m(e.end);
+   if(e.alarmStart!==false && Math.abs(n-s)<1.2){
+     const k=date+"-"+e.id+"-start";if(!firedAlarms.has(k)){firedAlarms.add(k);playAlarm()}
+   }
+   if(e.alarmEnd!==false && Math.abs(n-en)<1.2){
+     const k=date+"-"+e.id+"-end";if(!firedAlarms.has(k)){firedAlarms.add(k);playAlarm()}
+   }
+ }
+}
+
+function render(){document.getElementById("root").innerHTML=state.view==="child"?child():parent()}
+render();
+if(syncCode){syncPull(true);startSyncPolling()}
+setInterval(()=>{
+ const changed=materializeRecurring();
+ checkAlarms();
+ if(state.view==="child"||changed)render();
+},30000);
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="mr"){document.getElementById("daysBox").style.display=e.target.value==="custom"?"flex":"none"}});
+</script>
+</body></html>
