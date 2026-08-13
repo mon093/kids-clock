@@ -597,7 +597,23 @@ function checkAlarms(){
 }
 
 function setView(v){localView=v==="parent"?"parent":"child";state.view=localView;localStorage.setItem(KEY,JSON.stringify(state));render()}
-function render(){document.getElementById("root").innerHTML=localView==="child"?child():parent();if(syncCode)syncUI()}
+function render(){
+  const root=document.getElementById("root");
+  const oldTimeline=root.querySelector(".timelineArea");
+  const oldScrollTop=oldTimeline?oldTimeline.scrollTop:null;
+  root.innerHTML=localView==="child"?child():parent();
+  if(syncCode)syncUI();
+  if(oldScrollTop!==null){
+    requestAnimationFrame(()=>{
+      const timeline=root.querySelector(".timelineArea");
+      if(timeline){
+        const restore=()=>{timeline.scrollTop=Math.min(oldScrollTop,Math.max(0,timeline.scrollHeight-timeline.clientHeight));};
+        restore();
+        requestAnimationFrame(restore);
+      }
+    });
+  }
+}
 // Sync code is initialized before the first render so a saved parent view cannot cause a blank screen.
 let syncCode=null;
 render();
