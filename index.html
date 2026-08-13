@@ -364,9 +364,11 @@ function parent(){
 <h2>📱 iPad・iPhoneで予定を共有</h2>
 <div id="syncSetup">
 <p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p>
-<div class="syncRow"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"></div>
 <div class="syncRow" style="margin-top:7px">
 <button class="primary" onclick="createSyncShare()">新しい共有帳をつくる</button>
+</div>
+<div class="syncRow" style="margin-top:9px">
+<input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード">
 <button class="edit" onclick="joinSyncShare()">共有コードでつなぐ</button>
 </div>
 <div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div>
@@ -385,17 +387,17 @@ function parent(){
 </section>
 <section class="card"><h2>🔔 音</h2><button class="primary" onclick="testAudio()">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section><section class="card"><h2>➕ 予定を追加</h2>
 <div class="addRows"><div class="addRow">
-<input id="s" type="text" inputmode="numeric" placeholder="開始時間">
-<input id="e" type="text" inputmode="numeric" placeholder="終了時間">
+<input id="s" type="text" inputmode="numeric" enterkeyhint="next" placeholder="開始時間" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('e').focus()}">
+<input id="e" type="text" inputmode="numeric" enterkeyhint="next" placeholder="終了時間" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('n').focus()}">
 <select id="t"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
-<input id="n" placeholder="予定の内容">
+<input id="n" enterkeyhint="done" placeholder="予定の内容" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
 </div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
 </section>
  <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section></main>
  <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
- <input id="ms" type="text" inputmode="numeric" placeholder="9:05"><input id="me" type="text" inputmode="numeric" placeholder="9:35">
+ <input id="ms" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:05" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('me').focus()}"><input id="me" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:35" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('mn').focus()}">
  <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
- <input id="mn" placeholder="予定の名前">
+ <input id="mn" enterkeyhint="done" placeholder="予定の名前" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
  <select id="mr"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select>
  </div>
  <div id="daysBox" class="days">${["日","月","火","水","木","金","土"].map((d,i)=>`<label><input type="checkbox" value="${i}">${d}</label>`).join("")}</div>
@@ -625,12 +627,21 @@ async function syncRead(code){
 }
 async function createSyncShare(){
  if(!supabaseClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return}
- let code=(document.getElementById("syncCodeInput").value||"").trim()||makeSyncCode();
- if(!validSyncCode(code)){alert("6けたの数字を入力してね");return}
+ const code=makeSyncCode();
  try{
   const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:state});
-  if(error){console.error(error);alert("共有帳を作れませんでした。別のコードで試してね。");return}
-  syncCode=code;localStorage.setItem("kidsClockSyncCode",code);state.view="parent";syncUI();setSyncStatus("共有帳を作りました");render();startSync(false);
+  if(error){
+    console.error(error);
+    alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");
+    return;
+  }
+  syncCode=code;
+  localStorage.setItem("kidsClockSyncCode",code);
+  state.view="parent";
+  render();
+  syncUI();
+  setSyncStatus("共有帳を作りました");
+  startSync(false);
  }catch(e){console.error(e);alert("接続できませんでした。")}
 }
 async function joinSyncShare(){
