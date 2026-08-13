@@ -669,5 +669,169 @@ setInterval(()=>{
  if(state.view==="child"||changed)render();
 },30000);
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="mr"){document.getElementById("daysBox").style.display=e.target.value==="custom"?"flex":"none"}});
+
+/* 画面更新・同期・入力安定化 */
+(function(){
+
+  const originalRender = render;
+  let renderPending = false;
+
+  function isEditing(){
+    const modal = document.getElementById("modalBack");
+
+    if(modal && getComputedStyle(modal).display !== "none"){
+      return true;
+    }
+
+    const a = document.activeElement;
+
+    if(!a) return false;
+
+    return /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)
+      && !a.disabled;
+  }
+
+  /*
+   * renderで画面を作り直しても、
+   * 縦軸のスクロール位置を元に戻す。
+   * 入力中はrender自体を一旦保留。
+   */
+  render = function(){
+
+    if(isEditing()){
+      renderPending = true;
+      return;
+    }
+
+    const windowY = window.scrollY || 0;
+
+    const scrolls = [...document.querySelectorAll(".timelineArea")]
+      .map(el => ({
+        top: el.scrollTop,
+        left: el.scrollLeft
+      }));
+
+    originalRender();
+
+    requestAnimationFrame(() => {
+
+      window.scrollTo({
+        top: windowY,
+        left: 0,
+        behavior: "auto"
+      });
+
+      const newAreas =
+        [...document.querySelectorAll(".timelineArea")];
+
+      newAreas.forEach((el,i) => {
+        if(scrolls[i]){
+          el.scrollTop = scrolls[i].top;
+          el.scrollLeft = scrolls[i].left;
+        }
+      });
+
+      renderPending = false;
+    });
+  };
+
+
+  /*
+   * 入力欄から離れたら、
+   * 保留していた画面更新を実行。
+   */
+  document.addEventListener("focusout", () => {
+
+    setTimeout(() => {
+
+      if(!isEditing() && renderPending){
+        renderPending = false;
+        render();
+      }
+
+    }, 0);
+
+  }, true);
+
+
+  /*
+   * 同期取得。
+   *
+   * 自分が保存した直後は
+   * remoteRev === localRev になるので、
+   * その場合は画面を作り直さない。
+   *
+   * 本当に別端末から新しい変更が来たときだけ
+   * stateを更新してrenderする。
+   */
+  syncPull = async function(replace=true){
+
+    if(!syncCode) return false;
+
+    return queueSync(async () => {
+
+      try{
+
+        const data =
+          await syncRpc(
+            "get_shared_schedule",
+            {p_code:syncCode}
+          );
+
+        if(data && Array.isArray(data.events)){
+
+          const remoteRev =
+            Number(data._syncUpdatedAt) || 0;
+
+          const localRev =
+            Number(state._syncUpdatedAt) || 0;
+
+          const shouldReplace =
+            replace &&
+            (
+              localRev === 0 ||
+              remoteRev > localRev ||
+              (remoteRev === 0 && localRev === 0)
+            );
+
+          if(shouldReplace){
+
+            const keepView = state.view;
+
+            state = {
+              ...state,
+              ...data,
+              view: keepView
+            };
+
+            localStorage.setItem(
+              KEY,
+              JSON.stringify(state)
+            );
+
+            materializeRecurring();
+
+            localStorage.setItem(
+              KEY,
+              JSON.stringify(state)
+            );
+
+            render();
+          }
+        }
+
+        return true;
+
+      }catch(e){
+
+        console.error("sync pull",e);
+
+        return false;
+      }
+
+    });
+  };
+
+})();
 </script>
 </body></html>
