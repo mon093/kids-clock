@@ -236,7 +236,7 @@ function child(){
    return `<div class="event ${fin?"finished":""}" style="top:${top}px;height:${Math.max(43,h-5)}px;background:${palette[e.type]||palette.other}">
     <span class="ico">${icon[e.type]||"⭐"}</span><span class="nm">${e.name}</span>
     <span class="when">${dur(e.start,e.end)}</span>
-    ${fin?`<button class="doneBtn doneCheck" title="おわった！を取り消す" aria-label="おわったを取り消す" onclick="event.stopPropagation();toggleDone(${e.id})">✓</button>`:`<button class="doneBtn" onclick="event.stopPropagation();toggleDone(${e.id})">おわった</button>`}
+    ${fin?`<button class="doneBtn doneCheck" title="おわった！を取り消す" aria-label="おわったを取り消す" onclick="event.stopPropagation();doneEvent(${e.id})">✓</button>`:`<button class="doneBtn" onclick="event.stopPropagation();doneEvent(${e.id})">おわった</button>`}
    </div>`
  }).join("");
  let nt=(n-from)/step*H;
@@ -362,13 +362,6 @@ function parent(){
  <main class="parent">
  <section class="card syncPanel">
 <h2>📱 iPad・iPhoneで予定を共有</h2>
-${syncCode ? `
-<div id="syncConnected">
-<div>共有コード：<span class="syncCode" id="syncCodeDisplay">${hifiEsc(syncCode)}</span></div>
-<div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
-<div class="syncStatus" id="syncStatus">同期中…</div>
-</div>
-` : `
 <div id="syncSetup">
 <p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p>
 <div class="syncRow"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"></div>
@@ -378,7 +371,11 @@ ${syncCode ? `
 </div>
 <div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div>
 </div>
-`}
+<div id="syncConnected" style="display:none">
+<div>共有コード：<span class="syncCode" id="syncCodeDisplay"></span></div>
+<div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
+<div class="syncStatus" id="syncStatus">同期中…</div>
+</div>
 </section><section class="card"><h2>☀️ 今日のハイファイ</h2>
 <p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" onclick="window.open('https://hifi-calendar.vercel.app','_blank')">↗ ハイファイを開く</button><button class="edit" onclick="focusHifiPaste()">📝 貼り付け欄へ</button></div>
@@ -394,8 +391,7 @@ ${syncCode ? `
 <input id="n" placeholder="予定の内容">
 </div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
 </section>
- <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section>
- </main>
+ <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section></main>
  <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
  <input id="ms" type="text" inputmode="numeric" placeholder="9:05"><input id="me" type="text" inputmode="numeric" placeholder="9:35">
  <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
@@ -459,8 +455,7 @@ function add(){
  state.events.push({id:newId,start:s,end:e,type:t,name:n,done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:false});
  suppressImmediateAlarm(newId,s,e);save();render()
 }
-function toggleDone(id){let e=state.events.find(x=>x.id===id);if(e){e.done=!e.done;save();render()}}
-function doneEvent(id){toggleDone(id)}
+function doneEvent(id){let e=state.events.find(x=>x.id===id);if(e){e.done=!e.done;save();render()}}
 let editingId=null;
 function openModal(id=null){
  editingId=id;
@@ -599,6 +594,8 @@ function checkAlarms(){
 }
 
 function render(){document.getElementById("root").innerHTML=state.view==="child"?child():parent()}
+// Sync code is initialized before the first render so a saved parent view cannot cause a blank screen.
+let syncCode=null;
 render();
 setInterval(()=>{
  const changed=materializeRecurring();
@@ -609,7 +606,7 @@ document.addEventListener("change",e=>{if(e.target&&e.target.id==="mr"){document
 
 const SYNC_URL="https://kxahgtbcmxcxvaupyuhf.supabase.co";
 const SYNC_KEY="sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y";
-let supabaseClient=null,syncCode=null,syncTimer=null,syncBusy=false;
+let supabaseClient=null,syncTimer=null,syncBusy=false;
 
 function setSyncStatus(t){const e=document.getElementById("syncStatus");if(e)e.textContent=t}
 function validSyncCode(c){return /^\d{6}$/.test(String(c||"").trim())}
@@ -633,12 +630,7 @@ async function createSyncShare(){
  try{
   const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:state});
   if(error){console.error(error);alert("共有帳を作れませんでした。別のコードで試してね。");return}
-  syncCode=code;
-  localStorage.setItem("kidsClockSyncCode",code);
-  state.view="parent";
-  syncUI();
-  setSyncStatus("共有帳を作りました");
-  startSync(false);
+  syncCode=code;localStorage.setItem("kidsClockSyncCode",code);state.view="parent";syncUI();setSyncStatus("共有帳を作りました");render();startSync(false);
  }catch(e){console.error(e);alert("接続できませんでした。")}
 }
 async function joinSyncShare(){
@@ -648,7 +640,7 @@ async function joinSyncShare(){
   const data=await syncRead(code);
   if(!data){alert("その共有コードは見つからないよ");return}
   syncCode=code;localStorage.setItem("kidsClockSyncCode",code);
-  if(data.events&&Array.isArray(data.events)){state={...state,...data};localStorage.setItem(KEY,JSON.stringify(state));render()}
+  if(data.events&&Array.isArray(data.events)){const keepView=state.view;state={...state,...data,view:keepView};localStorage.setItem(KEY,JSON.stringify(state));render()}
   syncUI();setSyncStatus("接続しました");startSync();
  }catch(e){console.error(e);alert("接続できませんでした。")}
 }
@@ -662,8 +654,7 @@ async function syncNow(push=false){
   }else{
    const data=await syncRead(syncCode);
    if(data&&Array.isArray(data.events)){
-    const keepView=state.view;
-    state={...state,...data,view:keepView};
+    state={...state,...data};
     localStorage.setItem(KEY,JSON.stringify(state));
     render();
    }
@@ -672,7 +663,7 @@ async function syncNow(push=false){
  }catch(e){console.warn("sync",e);setSyncStatus("同期できませんでした")}
  finally{syncBusy=false}
 }
-function startSync(immediatePull=true){if(syncTimer)clearInterval(syncTimer);if(immediatePull)syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
+function startSync(){if(syncTimer)clearInterval(syncTimer);syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
 function disconnectSync(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem("kidsClockSyncCode");syncCode=null;if(syncTimer)clearInterval(syncTimer);syncUI()}
 async function initSync(){
  try{
