@@ -62,7 +62,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .alarmBox label{font-weight:800}.repeatEdit{margin-top:8px}
 .hifiStatus{min-height:20px;margin:5px 0}
 
-.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{box-sizing:border-box;min-width:0;width:100%}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addRowButtons button{width:100%;min-width:0}.hifiPaste{display:block;width:100%;min-height:140px;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px 18px 78px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;box-sizing:border-box;width:100%}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}@media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px 16px 70px minmax(0,1fr)}}
+.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{box-sizing:border-box;min-width:0;width:100%}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addRowButtons button{width:100%;min-width:0}.hifiPaste{display:block;width:100%;min-height:140px;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;box-sizing:border-box;width:100%}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}@media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px minmax(0,1fr)}}
 
 .originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}
 
@@ -311,13 +311,11 @@ function renderHifiCandidates(){
  hifiCandidates=valid;
  if(!valid.length)return "";
  return `<div class="hifiCandidateList">${valid.map((x,i)=>`<div class="hifiCandidate" data-hi="${i}">
-  <input class="hifiCheck" type="checkbox" aria-label="この予定を追加" onchange="setHifiCandidate(${i},'selected',this.checked)">
+  <input class="hifiCheck" type="checkbox" aria-label="この予定を追加" ${x.selected!==false?"checked":""} onchange="setHifiCandidate(${i},'selected',this.checked)">
   <input class="hifiTime" value="${hifiEsc(x.start)}" inputmode="numeric" aria-label="開始時刻" onchange="setHifiCandidate(${i},'start',this.value)">
-  <span>〜</span>
-  <input class="hifiTime" value="${hifiEsc(x.end)}" inputmode="numeric" aria-label="終了時刻" onchange="setHifiCandidate(${i},'end',this.value)">
   <input class="hifiTitle" value="${hifiEsc(x.name)}" aria-label="予定名" onchange="setHifiCandidate(${i},'name',this.value)">
  </div>`).join("")}
- <p class="muted">※終了時刻は最初30分で仮設定しています。必要なら変更してね。</p>
+ <p class="muted">※終了時刻はデータとして保持されます。必要なら取り込み後に「編集」から変更できます。</p>
  <button class="primary" style="width:100%;margin-top:9px" onclick="addHifiCandidates()">☑ 選択した予定を追加</button>
  <div id="hifiAddStatus" class="muted" style="margin-top:7px"></div></div>`;
 }
@@ -394,7 +392,7 @@ function parent(){
 <input id="n" enterkeyhint="done" placeholder="予定の内容" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
 </div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
 </section>
- <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section></main>
+ <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section></main>
  <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
  <input id="ms" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:05" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('me').focus()}"><input id="me" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:35" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('mn').focus()}">
  <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
