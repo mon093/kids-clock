@@ -105,6 +105,7 @@ function isBuiltinTestEvent(e){
 let state=rawState&&Array.isArray(rawState.events)
  ? {...rawState,events:rawState.events.filter(e=>!isBuiltinTestEvent(e))}
  : {events:[],view:"child",picked:[],recurringTemplates:[]};
+let localView=(state.view==="parent"?"parent":"child");
 if(!state.picked)state.picked=[];
 if(!state.recurringTemplates)state.recurringTemplates=[];
 function todayKey(){
@@ -242,7 +243,7 @@ function child(){
  let nt=(n-from)/step*H;
  let until=c?m(c.end):q?m(q.start):null;
  let rem=until==null?0:Math.max(0,Math.ceil(until-n));
- return `<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button onclick="state.view='parent';render()">おとな</button></div></header>
+ return `<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button onclick="setView('parent')">おとな</button></div></header>
  <main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${c?icon[c.type]+" "+c.name:"🌱 じゆうじかん"}</div><div class="nowHint">${c?"これを やろう！":"つぎの よていまで ゆっくりしよう"}</div>
  ${clock(c,n)}
  <div class="clockLegend">${c?"60分で1周。必要な時間を分だけ塗っています":"つぎのよていまで"}</div>
@@ -358,7 +359,7 @@ function addHifiCandidates(){
 function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){el.focus();el.scrollIntoView({behavior:"smooth",block:"center"})}}
 function parent(){
  let list=[...state.events].sort((a,b)=>m(a.start)-m(b.start));
- return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button onclick="state.view='child';render()">こども</button><button class="on">おとな</button></div></header>
+ return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button onclick="setView('child')">こども</button><button class="on">おとな</button></div></header>
  <main class="parent">
  <section class="card syncPanel">
 <h2>📱 iPad・iPhoneで予定を共有</h2>
@@ -595,14 +596,15 @@ function checkAlarms(){
  }
 }
 
-function render(){document.getElementById("root").innerHTML=state.view==="child"?child():parent()}
+function setView(v){localView=v==="parent"?"parent":"child";state.view=localView;localStorage.setItem(KEY,JSON.stringify(state));render()}
+function render(){document.getElementById("root").innerHTML=localView==="child"?child():parent();if(syncCode)syncUI()}
 // Sync code is initialized before the first render so a saved parent view cannot cause a blank screen.
 let syncCode=null;
 render();
 setInterval(()=>{
  const changed=materializeRecurring();
  checkAlarms();
- if(state.view==="child"||changed)render();
+ if(localView==="child"||changed)render();
 },30000);
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="mr"){document.getElementById("daysBox").style.display=e.target.value==="custom"?"flex":"none"}});
 
@@ -629,7 +631,8 @@ async function createSyncShare(){
  if(!supabaseClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return}
  const code=makeSyncCode();
  try{
-  const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:state});
+  const shareData={...state,view:undefined};delete shareData.view;
+  const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:shareData});
   if(error){
     console.error(error);
     alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");
@@ -637,8 +640,7 @@ async function createSyncShare(){
   }
   syncCode=code;
   localStorage.setItem("kidsClockSyncCode",code);
-  state.view="parent";
-  render();
+  setView("parent");
   syncUI();
   setSyncStatus("共有帳を作りました");
   startSync(false);
@@ -651,7 +653,7 @@ async function joinSyncShare(){
   const data=await syncRead(code);
   if(!data){alert("その共有コードは見つからないよ");return}
   syncCode=code;localStorage.setItem("kidsClockSyncCode",code);
-  if(data.events&&Array.isArray(data.events)){const keepView=state.view;state={...state,...data,view:keepView};localStorage.setItem(KEY,JSON.stringify(state));render()}
+  if(data.events&&Array.isArray(data.events)){state={...state,...data,view:localView};localStorage.setItem(KEY,JSON.stringify(state));render()}
   syncUI();setSyncStatus("接続しました");startSync();
  }catch(e){console.error(e);alert("接続できませんでした。")}
 }
@@ -660,12 +662,13 @@ async function syncNow(push=false){
  syncBusy=true;
  try{
   if(push){
-   const {error}=await supabaseClient.rpc("update_schedule_share",{p_code:syncCode,p_data:state});
+   const shareData={...state,view:undefined};delete shareData.view;
+   const {error}=await supabaseClient.rpc("update_schedule_share",{p_code:syncCode,p_data:shareData});
    if(error)throw error;
   }else{
    const data=await syncRead(syncCode);
    if(data&&Array.isArray(data.events)){
-    state={...state,...data};
+    state={...state,...data,view:localView};
     localStorage.setItem(KEY,JSON.stringify(state));
     render();
    }
@@ -674,7 +677,7 @@ async function syncNow(push=false){
  }catch(e){console.warn("sync",e);setSyncStatus("同期できませんでした")}
  finally{syncBusy=false}
 }
-function startSync(){if(syncTimer)clearInterval(syncTimer);syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
+function startSync(readNow=true){if(syncTimer)clearInterval(syncTimer);if(readNow)syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
 function disconnectSync(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem("kidsClockSyncCode");syncCode=null;if(syncTimer)clearInterval(syncTimer);syncUI()}
 async function initSync(){
  try{
