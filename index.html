@@ -67,7 +67,10 @@ button,input,select{font:inherit}button{cursor:pointer}
 .originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}
 
 @media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timeline{width:100%;min-width:0}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event .ico{font-size:18px}.event{gap:5px;padding:6px 7px}}
-.modalActions .secondaryCancel{background:#eef1f6;color:#667085;border:0}.modalActions .saveMain{min-width:120px;font-size:17px;font-weight:950}</style>
+.modalActions .secondaryCancel{background:#eef1f6;color:#667085;border:0}.modalActions .saveMain{min-width:120px;font-size:17px;font-weight:950}
+.dateNav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:10px}.viewModeRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.viewModeRow button{border:0}.viewModeRow .active{background:#5b70dc;color:#fff}.dateNav select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--grid);border-radius:10px;background:#fff;font-weight:900}.dateTodayBtn{border:0;border-radius:10px;padding:10px 13px;background:#eef1f6;color:var(--ink);font-weight:900;white-space:nowrap}.dateNotice{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fff4df;border:1px solid #efd7a8;font-weight:900}.dateSelectedTitle{font-size:18px;font-weight:950}.timelineSimple{position:relative;margin-top:12px;padding-left:56px}.timelineSimpleHour{height:42px;border-top:1px solid var(--grid);position:relative}.timelineSimpleHour:last-child{border-bottom:1px solid var(--grid)}.timelineSimpleTime{position:absolute;left:-50px;top:-9px;width:43px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.timelineSimpleEvents{position:absolute;left:56px;right:0;top:0}.timelineSimpleEvent{position:absolute;left:0;right:0;border-radius:11px;padding:6px 9px;border:1px solid #fff;box-shadow:0 4px 12px #24304712;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:900}@media(max-width:650px){.dateNav{grid-template-columns:1fr}.dateTodayBtn{width:100%}.timelineSimple{padding-left:50px}.timelineSimpleEvents{left:50px}}
+.lowerScheduleHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.lowerDateNav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.lowerDateNav select{padding:7px 9px;border:1px solid var(--grid);border-radius:9px;background:#fff;min-width:145px;font-weight:800}.lowerDateNav button{border:0;border-radius:9px;padding:7px 10px;font-weight:900;background:#eef1ff;color:#465cc0}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 .syncPanel{margin:12px 0;padding:12px;border:1px solid #dfe4ec;border-radius:14px;background:#fff}
@@ -118,6 +121,54 @@ function applies(rule,day){
  if(rule.repeat==="custom")return (rule.days||[]).includes(day);
  return false;
 }
+let parentDateKey=todayKey();
+let parentTimeline=false;
+function dateFromKey(key){const [y,mo,d]=String(key).split("-").map(Number);return new Date(y,mo-1,d)}
+function dateKeyFromDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function weekdayForDateKey(key){return dateFromKey(key).getDay()}
+function dateLabel(key){const d=dateFromKey(key),w=["日","月","火","水","木","金","土"];return `${d.getMonth()+1}月${d.getDate()}日（${w[d.getDay()]}）`}
+function dateOptions(){const base=dateFromKey(todayKey()),out=[];for(let i=-7;i<=7;i++){const d=new Date(base);d.setDate(base.getDate()+i);const key=dateKeyFromDate(d);out.push({key,label:dateLabel(key),offset:i})}return out}
+function selectedDateOffset(){return Math.round((dateFromKey(parentDateKey)-dateFromKey(todayKey()))/86400000)}
+function ensureDateMaterialized(dateKey){
+ const day=weekdayForDateKey(dateKey);
+ for(const r of (state.recurringTemplates||[])){
+  if(!applies(r,day))continue;
+  if(state.events.some(e=>e.seriesId===r.seriesId&&e.dateKey===dateKey))continue;
+  state.events.push({...r,id:Date.now()+Math.random(),dateKey,seriesId:r.seriesId,done:false});
+ }
+}
+function cleanupOldEvents(){
+ const today=dateFromKey(todayKey());
+ const cutoff=new Date(today);cutoff.setDate(today.getDate()-7);
+ const cutoffKey=dateKeyFromDate(cutoff);
+ const before=state.events.length;
+ state.events=state.events.filter(e=>(e.dateKey||todayKey())>=cutoffKey);
+ return before!==state.events.length;
+}
+function setParentDate(key){parentDateKey=key;ensureDateMaterialized(key);save();render()}
+function setParentTimeline(on){
+ parentTimeline=!!on;
+ const pairs=[["parentListBtn","parentTimelineBtn"],["parentListBtnLower","parentTimelineBtnLower"]];
+ pairs.forEach(([a,b])=>{
+   const x=document.getElementById(a),y=document.getElementById(b);
+   if(x)x.className=parentTimeline?"edit":"active";
+   if(y)y.className=parentTimeline?"active":"edit";
+ });
+ render();
+}
+function goToday(){parentDateKey=todayKey();parentTimeline=false;render()}
+function dateNotice(){return selectedDateOffset()===0?"":`<div class="dateNotice">⚠️ ${dateLabel(parentDateKey)}の予定を表示しています</div>`}
+function simpleTimeline(dateKey){
+ ensureDateMaterialized(dateKey);
+ const from=8*60,to=22*60,step=30,H=42;
+ const hours=[];for(let t=from;t<=to;t+=30)hours.push(`<div class="timelineSimpleHour"><div class="timelineSimpleTime">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`);
+ const events=state.events.filter(e=>(e.dateKey||todayKey())===dateKey).map(e=>{
+  const top=(m(e.start)-from)/step*H,h=(m(e.end)-m(e.start))/step*H;
+  return `<div class="timelineSimpleEvent" style="top:${top}px;height:${Math.max(36,h-4)}px;background:${palette[e.type]||palette.other}">${icon[e.type]||"⭐"} ${hifiEsc(e.name||"")}　${e.start}〜${e.end}</div>`;
+ }).join("");
+ const timelineHeight=((to-from)/step+1)*H;
+ return `<div class="timelineSimple" style="height:${timelineHeight}px"><div>${hours.join("")}</div><div class="timelineSimpleEvents">${events}</div></div>`;
+}
 function materializeRecurring(){
  const day=weekday(),date=todayKey();
  state.events.forEach(e=>{if(!e.dateKey)e.dateKey=date});
@@ -134,6 +185,7 @@ state.events.forEach(e=>{
  if(e.alarmEnd===undefined)e.alarmEnd=true;
 });
 materializeRecurring();
+cleanupOldEvents();
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function suppressImmediateAlarm(id,start,end){
  const n=now();
@@ -339,9 +391,9 @@ function addHifiCandidates(){
   for(const x of selected){
    const s=fmtTime(x.start),e=fmtTime(x.end),name=normalizeHifi(x.name);
    if(!s||!e||m(e)<=m(s)||!name){skipped++;continue;}
-   if(state.events.some(ev=>(ev.dateKey||todayKey())===todayKey()&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}
+   if(state.events.some(ev=>(ev.dateKey||todayKey())===(parentDateKey||todayKey())&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}
    const newId=Date.now()+Math.random();
-   state.events.push({id:newId,dateKey:todayKey(),start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:true});
+   state.events.push({id:newId,dateKey:parentDateKey||todayKey(),start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:true});
    suppressImmediateAlarm(newId,s,e);
    added++;
   }
@@ -356,9 +408,13 @@ function addHifiCandidates(){
 }
 function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){el.focus();el.scrollIntoView({behavior:"smooth",block:"center"})}}
 function parent(){
- let list=[...state.events].sort((a,b)=>m(a.start)-m(b.start));
+ const selected=parentDateKey||todayKey();
+ ensureDateMaterialized(selected);
+ let list=[...state.events].filter(e=>(e.dateKey||todayKey())===selected).sort((a,b)=>m(a.start)-m(b.start));
+ const opts=dateOptions().map(o=>`<option value="${o.key}" ${o.key===selected?"selected":""}>${o.label}${o.offset===0?"　今日":""}</option>`).join("");
  return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button onclick="setView('child')">こども</button><button class="on">おとな</button></div></header>
  <main class="parent">
+ <section class="card"><h2>📅 表示する日</h2><div class="dateSelectedTitle">${dateLabel(selected)}</div><div class="dateNav"><select onchange="setParentDate(this.value)">${opts}</select><button class="dateTodayBtn" onclick="goToday()">今日に戻る</button></div>${dateNotice()}<div class="viewModeRow"><button type="button" id="parentListBtn" class="${parentTimeline?"edit":"active"}" onclick="setParentTimeline(false)">📋 一覧で見る</button><button type="button" id="parentTimelineBtn" class="${parentTimeline?"active":"edit"}" onclick="setParentTimeline(true)">📊 縦軸で見る</button></div></section>
  <section class="card syncPanel">
 <h2>📱 iPad・iPhoneで予定を共有</h2>
 <div id="syncSetup">
@@ -377,14 +433,15 @@ function parent(){
 <div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
 <div class="syncStatus" id="syncStatus">同期中…</div>
 </div>
-</section><section class="card"><h2>☀️ 今日のハイファイ</h2>
-<p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。</p>
+</section><section class="card"><h2>☀️ ハイファイ</h2>
+<p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。選択中の日付に追加されます。</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" onclick="window.open('https://hifi-calendar.vercel.app','_blank')">↗ ハイファイを開く</button><button class="edit" onclick="focusHifiPaste()">📝 貼り付け欄へ</button></div>
 <textarea id="hifiPaste" class="hifiPaste" placeholder="ハイファイからコピーした文字をここに貼り付けてね"></textarea>
 <button class="primary" style="width:100%;margin-top:8px" onclick="parseHifiPaste()">🔎 貼り付けた文字から予定を作る</button>
 <div id="hifiStatus" class="muted" style="margin-top:7px"></div><div id="hifiCandidates">${renderHifiCandidates()}</div>
 </section>
-<section class="card"><h2>🔔 音</h2><button class="primary" onclick="testAudio()">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section><section class="card"><h2>➕ 予定を追加</h2>
+<section class="card"><h2>🔔 音</h2><button class="primary" onclick="testAudio()">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section>
+<section class="card"><h2>➕ ${dateLabel(selected)}の予定を追加</h2>${dateNotice()}
 <div class="addRows"><div class="addRow">
 <input id="s" type="text" inputmode="numeric" enterkeyhint="next" placeholder="開始時間" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('e').focus()}">
 <input id="e" type="text" inputmode="numeric" enterkeyhint="next" placeholder="終了時間" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('n').focus()}">
@@ -392,10 +449,13 @@ function parent(){
 <input id="n" enterkeyhint="done" placeholder="予定の内容" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
 </div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
 </section>
- <section class="card"><h2>📅 今日の予定</h2><div class="list">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div></section></main>
+<section class="card"><div class="lowerScheduleHead"><h2>📅 ${dateLabel(selected)}の予定</h2><div class="lowerDateNav"><select aria-label="表示する日" onchange="setParentDate(this.value)">${opts}</select><button type="button" onclick="goToday()">今日</button><button type="button" id="parentListBtnLower" class="${parentTimeline?"edit":"active"}" onclick="setParentTimeline(false)">一覧</button><button type="button" id="parentTimelineBtnLower" class="${parentTimeline?"active":"edit"}" onclick="setParentTimeline(true)">縦軸</button></div></div>
+<div id="parentListView" class="list" style="display:${parentTimeline?"none":"block"}">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div>
+<div id="parentTimelineView" style="display:${parentTimeline?"block":"none"}">${simpleTimeline(selected)}</div>
+</section></main>
  <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
  <input id="ms" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:05" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('me').focus()}"><input id="me" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:35" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('mn').focus()}">
- <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
+ <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
  <input id="mn" enterkeyhint="done" placeholder="予定の名前" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
  <select id="mr"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select>
  </div>
@@ -453,7 +513,7 @@ function add(){
  let s=fmtTime(document.getElementById("s").value),e=fmtTime(document.getElementById("e").value),t=document.getElementById("t").value,n=document.getElementById("n").value.trim()||defaultEventName(t);
  if(!s||!e||m(e)<=m(s)){alert("時間を「9:05」のように入力してね");return}
  const newId=Date.now();
- state.events.push({id:newId,start:s,end:e,type:t,name:n,done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:false});
+ state.events.push({id:newId,start:s,end:e,type:t,name:n,done:false,repeat:"none",days:[],dateKey:parentDateKey||todayKey(),alarmStart:true,alarmEnd:false});
  suppressImmediateAlarm(newId,s,e);save();render()
 }
 function doneEvent(id){let e=state.events.find(x=>x.id===id);if(e){e.done=!e.done;save();render()}}
@@ -513,7 +573,7 @@ function saveEvent(){
  const type=document.getElementById("mt").value;
  const name=nameInput||(old?old.name:defaultEventName(type));
  let obj={start:s,end:e,type,name,
-          repeat,days,done:old?!!old.done:false,dateKey:old&&old.dateKey?old.dateKey:todayKey(),
+          repeat,days,done:old?!!old.done:false,dateKey:old&&old.dateKey?old.dateKey:(parentDateKey||todayKey()),
           alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked};
 
  if(editingId){
@@ -686,6 +746,7 @@ async function syncNow(push=false){
   syncBusy=true;
  try{
   if(push){
+   cleanupOldEvents();
    const shareData={...state,view:undefined};delete shareData.view;
    const {error}=await supabaseClient.rpc("update_schedule_share",{p_code:syncCode,p_data:shareData});
    if(error)throw error;
@@ -693,6 +754,7 @@ async function syncNow(push=false){
    const data=await syncRead(syncCode);
    if(data&&Array.isArray(data.events)){
     state={...state,...data,view:localView};
+    cleanupOldEvents();
     localStorage.setItem(KEY,JSON.stringify(state));
     render();
    }
