@@ -7,774 +7,458 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>きょうのよてい</title>
 <style>
-:root{
- --bg:#f6f7fb;--paper:#fff;--ink:#243047;--muted:#7a8497;--grid:#e2e6ee;
- --red:#ef5350;--study:#d9f0ff;--game:#ffe7a8;--hifi:#e7dcff;--bath:#d8f3e5;--meal:#ffe0d5;--sleep:#dce4ff;--other:#e9edf2;
-}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif}
-button,input,select{font:inherit}button{cursor:pointer}
-.header{height:62px;background:#fff;border-bottom:1px solid var(--grid);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:10}
-.logo{font-size:21px;font-weight:900}.switch{display:flex;gap:6px}.switch button{padding:8px 14px;border-radius:12px;background:#eef1f6;color:var(--ink);font-weight:800}.switch .on{background:var(--ink);color:white}
-.child{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(330px,42%) 1fr;overflow:hidden}
-.now{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;background:linear-gradient(180deg,#fcfdff,#f1f4fa);border-right:1px solid var(--grid)}
-.kicker{font-size:16px;font-weight:900;color:#6475c9}.nowName{font-size:40px;line-height:1.15;font-weight:950;margin-top:8px}.nowHint{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}
-.clock{width:min(260px,50vh);height:min(260px,50vh);margin:18px 0;position:relative;border-radius:50%;background:#fff;border:7px solid #e1e5ee;box-shadow:0 10px 28px #24304718}
-.clock:before{content:"";position:absolute;inset:9%;border:1px solid #edf0f5;border-radius:50%}
-.clock .num{position:absolute;inset:0;text-align:center;padding-top:9px;font-size:18px;font-weight:900}
-.clock .tick{position:absolute;left:50%;top:4%;width:2px;height:6%;background:#9aa4b5;transform-origin:50% 800%;opacity:.8}
-.clock .hands{position:absolute;inset:0}.hand{position:absolute;left:50%;top:50%;height:31%;width:5px;background:var(--ink);border-radius:5px;transform-origin:50% 100%;z-index:3}.hand.minute{height:40%;width:4px}.hub{position:absolute;left:50%;top:50%;width:15px;height:15px;background:var(--ink);border-radius:50%;transform:translate(-50%,-50%);z-index:5}
-.arc{position:absolute;inset:1%;border-radius:50%;z-index:1}
-.clockLegend{font-size:13px;font-weight:800;color:var(--muted);margin-top:-8px}
-.next{margin-top:14px;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:12px 24px;min-width:min(360px,90%);box-shadow:0 8px 22px #2430470d}
-.next small{display:block;color:var(--muted);font-weight:900}.next strong{font-size:24px;display:block;margin-top:2px}
-.timelineArea{overflow:auto;padding:26px 18px 30px;background:#fafbfe}
-.timeline{position:relative;width:min(100%,620px);min-width:0;margin:0 auto}
-.hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}
-.time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}
-.eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}
-.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.event .doneBtn,.pastDone{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap;flex:0 0 auto}.event .doneCheck{min-width:28px;width:28px;padding:4px;font-size:18px;color:#3a8b61}.event.finished{opacity:.72}.check{font-weight:950;color:#3a8b61;white-space:nowrap;flex:0 0 auto}.remaining{font-size:20px;font-weight:950;margin-top:4px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer{margin-left:auto}.clockRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.miniClock{width:76px;height:76px}.clockWrap{position:relative;display:inline-block}.clockWrap .clock{margin:18px 0}.clock .arc{transform:rotate(-90deg);transform-origin:50% 50%}.alarm{display:inline-flex;align-items:center;gap:8px;margin-top:8px}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}
-.nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
-.parent{max-width:1050px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--grid);border-radius:18px;padding:18px;margin-bottom:14px}.card h2{font-size:19px;margin:0 0 8px}.muted{font-size:13px;color:var(--muted);line-height:1.5}
-.candidate{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--grid);border-radius:12px;margin:7px 0}.candidate input{width:21px;height:21px}.candidate b{min-width:105px}.primary{background:#5b70dc;color:#fff;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}
-.form{display:grid;grid-template-columns:1fr 1fr 1.3fr 1.5fr auto;gap:8px}.form input,.form select{padding:10px;border:1px solid var(--grid);border-radius:10px;background:#fff}
-.list{display:grid;gap:7px}.item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fafbfe;border:1px solid var(--grid);border-radius:11px}.item .spacer{margin-left:auto}.item button{border:0;border-radius:8px;padding:7px 9px;font-weight:900}.edit{background:#eef1ff;color:#465cc0}.doneBtn{background:#e8f7ef;color:#327c57}.del{background:#fff0f0;color:#c44;border-radius:8px;padding:7px 9px}
-@media(max-width:650px){.child{grid-template-columns:1fr;height:auto;overflow:visible}.now{min-height:calc(100vh - 62px);border-right:0}.timelineArea{height:600px}.form{grid-template-columns:1fr 1fr}.nowName{font-size:34px}}
-@media(max-width:650px){
-  .child{grid-template-columns:1fr !important;height:auto;overflow:visible}
-  .now{min-height:auto;border-right:0}
-  .timelineArea{height:600px;overflow:auto;border-top:1px solid var(--grid)}
-  .timeline{width:100%;min-width:0}
-}
 
-.extraClocks{display:flex;gap:6px;justify-content:flex-start;align-items:flex-start;flex-wrap:wrap;margin:0 0 4px 0}
-.miniClock{width:78px;height:78px;display:block}
-.miniClock svg{display:block}
-.clockSvg,.miniClockSvg{display:block}
+:root{--bg:#f6f7fb;--paper:#fff;--ink:#243047;--muted:#7a8497;--grid:#e2e6ee;--red:#ef5350;--study:#d9f0ff;--game:#ffe7a8;--hifi:#e7dcff;--bath:#d8f3e5;--meal:#ffe0d5;--sleep:#dce4ff;--other:#e9edf2}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.header{height:62px;background:#fff;border-bottom:1px solid var(--grid);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:10}.logo{font-size:21px;font-weight:900}.switch{display:flex;gap:6px}.switch button{padding:8px 14px;border:0;border-radius:12px;background:#eef1f6;color:var(--ink);font-weight:800}.switch .on{background:var(--ink);color:#fff}
+.child{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(330px,42%) 1fr;overflow:hidden}.now{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;background:linear-gradient(180deg,#fcfdff,#f1f4fa);border-right:1px solid var(--grid)}.kicker{font-size:16px;font-weight:900;color:#6475c9}.nowName{font-size:40px;line-height:1.15;font-weight:950;margin-top:8px}.nowHint{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}.clock{width:min(260px,50vh);height:min(260px,50vh);margin:18px 0;position:relative;border-radius:50%;background:#fff;border:7px solid #e1e5ee;box-shadow:0 10px 28px #24304718}.clockLegend{font-size:13px;font-weight:800;color:var(--muted);margin-top:-8px}.remaining{font-size:20px;font-weight:950;margin-top:4px}.next{margin-top:14px;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:12px 24px;min-width:min(360px,90%);box-shadow:0 8px 22px #2430470d}.next small{display:block;color:var(--muted);font-weight:900}.next strong{font-size:24px;display:block;margin-top:2px}.primary{background:#5b70dc;color:#fff;border:0;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer,.item .spacer{margin-left:auto}.pastDone,.doneBtn{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap}.event.finished{opacity:.72}.event .doneCheck{min-width:28px;width:28px;padding:4px;font-size:18px;color:#3a8b61}.check{font-weight:950;color:#3a8b61;white-space:nowrap}.timelineArea{overflow:auto;padding:26px 18px 30px;background:#fafbfe}.timeline{position:relative;width:min(100%,620px);margin:0 auto}.hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}.time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
+.parent{max-width:1050px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--grid);border-radius:18px;padding:18px;margin-bottom:14px}.card h2{font-size:19px;margin:0 0 8px}.muted{font-size:13px;color:var(--muted);line-height:1.5}.dateSelectedTitle{font-size:18px;font-weight:900;margin:3px 0 8px}.dateNav,.viewModeRow,.syncRow{display:flex;gap:7px;flex-wrap:wrap}.dateNav select,.dateNav button,.viewModeRow button,.lowerDateNav button{padding:9px 12px;border:0;border-radius:10px;font-weight:900}.lowerDateNav{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.lowerDateNav button{background:#eef1ff;color:#465cc0}.lowerDateNav .active{background:#5b70dc;color:#fff}.lowerDateNav select{padding:9px 12px;border:1px solid var(--grid);border-radius:10px;font-weight:900;background:#fff;min-width:190px}.dateNav select{border:1px solid var(--grid);background:#fff;min-width:190px}.dateTodayBtn,.active{background:#5b70dc;color:#fff}.edit{background:#eef1ff;color:#465cc0;border:0;border-radius:10px;padding:9px 12px;font-weight:900}.dateNotice{margin-top:9px;padding:9px 11px;background:#fff7e7;border:1px solid #f0dfb8;border-radius:10px;font-weight:800}.viewModeRow{margin-top:10px}.syncPanel{margin-top:12px}.syncRow input{flex:1;min-width:150px;padding:9px 10px;border:1px solid var(--grid);border-radius:10px}.syncCode{font-weight:950;font-size:20px;letter-spacing:2px}.syncStatus{font-size:12px;color:#667085;margin-top:7px}.hifiPaste{display:block;width:100%;min-height:140px;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;width:100%;box-sizing:border-box}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{min-width:0;width:100%}.addRow input,.addRow select{padding:10px;border:1px solid var(--grid);border-radius:10px;background:#fff}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.list{display:grid;gap:7px}.item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fafbfe;border:1px solid var(--grid);border-radius:11px}.item button{border:0;border-radius:8px;padding:7px 9px;font-weight:900}.del{background:#fff0f0;color:#c44}.timelineSimple{position:relative;max-width:700px;margin:10px auto}.timelineSimpleHour{height:42px;border-top:1px solid var(--grid);position:relative}.timelineSimpleTime{position:absolute;left:0;top:-9px;width:48px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.timelineSimpleEvents{position:absolute;left:62px;right:0;top:0}.timelineSimpleEvent{position:absolute;left:0;right:0;border-radius:11px;padding:7px 9px;overflow:hidden;font-weight:900;border:1px solid #fff}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}.alarmBox{margin-top:12px;padding:10px 12px;border:1px solid var(--grid);border-radius:12px;background:#fafbfe;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.alarmBox label{font-weight:800}.originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.secondaryCancel{background:#eef1f6;color:#667085}.saveMain{min-width:120px;font-size:17px;font-weight:950}
+@media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event{gap:5px;padding:6px 7px}}
+@media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px minmax(0,1fr)}}
+@media(max-width:650px){.child{grid-template-columns:1fr!important;height:auto;overflow:visible}.now{min-height:auto;border-right:0}.timelineArea{height:600px;overflow:auto;border-top:1px solid var(--grid)}.timeline{width:100%;min-width:0}.nowName{font-size:34px}}
 
-.clockWrap{width:100%;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;box-sizing:border-box}
-.clockWrap .clockSvg{flex:0 0 auto;margin:0 auto}
-.clockMiniWrap{width:78px;min-height:78px}
-.extraClocks{width:100%;display:flex;gap:6px;justify-content:flex-start;align-items:flex-start;flex-wrap:wrap;margin:0 0 6px;padding-left:4px;box-sizing:border-box}
-.miniClock{width:78px;height:78px;flex:0 0 78px}
-.clockLegend{margin-top:8px;line-height:1.35}
+.clockWrap{width:100%;display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+.clockSvg{display:block;width:min(360px,82vw);height:auto;max-width:none;flex:0 0 auto;overflow:visible}
+.clockWrap .clockLegend{display:none}
 
-.alarmBox{margin-top:12px;padding:10px 12px;border:1px solid var(--grid);border-radius:12px;background:#fafbfe;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.alarmBox label{font-weight:800}.repeatEdit{margin-top:8px}
-.hifiStatus{min-height:20px;margin:5px 0}
+.clockSvg .remainingPrefix{font-size:17px !important;font-weight:850;fill:#7d899d}.clockSvg .remainingText{font-size:44px !important;font-weight:950;fill:#34415a}.clockSvg .timeUnit{font-size:19px !important;font-weight:800;fill:#7d899d}.clockSvg .clockUntilInside{font-size:18px !important;font-weight:850;fill:#6f7d91}
+.clockSvg .hourLabel{font-size:18px !important;font-weight:900;fill:#8ed7f5 !important}.clockSvg .minuteLabel{font-size:17px !important;font-weight:900;fill:#6f9fc0}
 
-.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{box-sizing:border-box;min-width:0;width:100%}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addRowButtons button{width:100%;min-width:0}.hifiPaste{display:block;width:100%;min-height:140px;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;box-sizing:border-box;width:100%}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}@media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px minmax(0,1fr)}}
 
-.originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}
-
-@media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timeline{width:100%;min-width:0}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event .ico{font-size:18px}.event{gap:5px;padding:6px 7px}}
-.modalActions .secondaryCancel{background:#eef1f6;color:#667085;border:0}.modalActions .saveMain{min-width:120px;font-size:17px;font-weight:950}
-.dateNav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:10px}.viewModeRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.viewModeRow button{border:0}.viewModeRow .active{background:#5b70dc;color:#fff}.dateNav select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--grid);border-radius:10px;background:#fff;font-weight:900}.dateTodayBtn{border:0;border-radius:10px;padding:10px 13px;background:#eef1f6;color:var(--ink);font-weight:900;white-space:nowrap}.dateNotice{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fff4df;border:1px solid #efd7a8;font-weight:900}.dateSelectedTitle{font-size:18px;font-weight:950}.timelineSimple{position:relative;margin-top:12px;padding-left:56px}.timelineSimpleHour{height:42px;border-top:1px solid var(--grid);position:relative}.timelineSimpleHour:last-child{border-bottom:1px solid var(--grid)}.timelineSimpleTime{position:absolute;left:-50px;top:-9px;width:43px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.timelineSimpleEvents{position:absolute;left:56px;right:0;top:0}.timelineSimpleEvent{position:absolute;left:0;right:0;border-radius:11px;padding:6px 9px;border:1px solid #fff;box-shadow:0 4px 12px #24304712;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:900}@media(max-width:650px){.dateNav{grid-template-columns:1fr}.dateTodayBtn{width:100%}.timelineSimple{padding-left:50px}.timelineSimpleEvents{left:50px}}
-.lowerScheduleHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.lowerDateNav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.lowerDateNav select{padding:7px 9px;border:1px solid var(--grid);border-radius:9px;background:#fff;min-width:145px;font-weight:800}.lowerDateNav button{border:0;border-radius:9px;padding:7px 10px;font-weight:900;background:#eef1ff;color:#465cc0}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-.syncPanel{margin:12px 0;padding:12px;border:1px solid #dfe4ec;border-radius:14px;background:#fff}
-.syncPanel h3{margin:0 0 8px;font-size:16px}.syncRow{display:flex;gap:7px;flex-wrap:wrap}
-.syncRow input{flex:1;min-width:150px}.syncStatus{font-size:12px;color:#667085;margin-top:7px}
-.syncCode{font-weight:950;font-size:20px;letter-spacing:2px}
-</style></head>
+</head>
 <body>
 <div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const KEY="kidsScheduleV2";
-const palette={study:"#d9f0ff",game:"#ffe7a8",hifi:"#e7dcff",bath:"#d8f3e5",meal:"#ffe0d5",sleep:"#dce4ff",other:"#e9edf2"};
-const icon={study:"📚",game:"🎮",hifi:"🧑‍💻",bath:"🛁",meal:"🍚",sleep:"🛏️",other:"⭐"};
-const initial=[
-{id:1,start:"09:00",end:"09:30",type:"study",name:"ひらがな"},
-{id:2,start:"10:00",end:"11:00",type:"game",name:"ゲーム"},
-{id:3,start:"11:00",end:"11:30",type:"hifi",name:"ハイファイ・さんすう"},
-{id:4,start:"14:00",end:"14:30",type:"study",name:"迷路"},
-{id:5,start:"15:00",end:"16:00",type:"game",name:"ゲーム"},
-{id:6,start:"20:00",end:"21:00",type:"bath",name:"おふろ"},
-{id:7,start:"21:00",end:"21:30",type:"sleep",name:"ねる"}
-];
-const sampleHifi=[
-{id:"h1",start:"09:30",end:"10:00",type:"hifi",name:"ハイファイ・えいご"},
-{id:"h2",start:"11:00",end:"11:30",type:"hifi",name:"ハイファイ・さんすう"},
-{id:"h3",start:"13:30",end:"14:00",type:"hifi",name:"ハイファイ・おんがく"},
-{id:"h4",start:"16:30",end:"17:00",type:"hifi",name:"ハイファイ・たいそう"}
-];
-let rawState=null;
-try{rawState=JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){rawState=null}
-const BUILTIN_TESTS=initial.map(e=>({id:e.id,start:e.start,end:e.end,name:e.name}));
-function isBuiltinTestEvent(e){
- return BUILTIN_TESTS.some(t=>e&&e.id===t.id&&e.start===t.start&&e.end===t.end&&e.name===t.name);
+/* =========================================================
+   きょうのよてい / 清書版15
+   現行サイトのユーザー向け挙動を仕様として再構成。
+   予定データは初期投入しない。
+   ========================================================= */
+
+const CONFIG={
+  storageKey:"kidsClockState",
+  syncStorageKey:"kidsClockSyncCode",
+  syncUrl:"https://kxahgtbcmxcxvaupyuhf.supabase.co",
+  syncKey:"sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y",
+  refreshMs:30000,
+  dayStart:8*60,
+  dayEnd:22*60,
+  timelineStep:30,
+  timelineHeight:42
+};
+
+const PALETTE={study:"#d9f0ff",game:"#ffe7a8",hifi:"#e7dcff",bath:"#d8f3e5",meal:"#ffe0d5",sleep:"#dce4ff",other:"#e9edf2"};
+const ICON={study:"📚",game:"🎮",hifi:"🧑‍💻",bath:"🛁",meal:"🍚",sleep:"🛏️",other:"⭐"};
+const DEFAULT_NAME={bath:"おふろ",meal:"ごはん",game:"げーむ",study:"おべんきょう",sleep:"ねる",hifi:"ハイファイ",other:"予定"};
+
+const App={
+  state:loadState(),
+  view:"child",
+  selectedDate:todayKey(),
+  timeline:false,
+  hifiCandidates:[],
+  editingId:null,
+  syncCode:null,
+  syncClient:null,
+  syncTimer:null,
+  syncBusy:false,
+  localDirty:false,
+  changeVersion:0,
+  audio:null,
+  firedAlarms:new Set(),
+  alarmPlaying:new Set()
+};
+App.view=App.state.view==="parent"?"parent":"child";
+App.syncCode=localStorage.getItem(CONFIG.syncStorageKey)||null;
+
+/* ---------- 基本データ ---------- */
+function loadState(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(CONFIG.storageKey)||"null");
+    if(raw&&Array.isArray(raw.events)){
+      const state={...raw,events:raw.events};
+      if(!Array.isArray(state.recurringTemplates))state.recurringTemplates=[];
+      if(!Array.isArray(state.picked))state.picked=[];
+      state.events.forEach(normalizeEvent);
+      return state;
+    }
+  }catch(e){console.warn("state load",e)}
+  return {events:[],view:"child",picked:[],recurringTemplates:[]};
 }
-let state=rawState&&Array.isArray(rawState.events)
- ? {...rawState,events:rawState.events.filter(e=>!isBuiltinTestEvent(e))}
- : {events:[],view:"child",picked:[],recurringTemplates:[]};
-let localView=(state.view==="parent"?"parent":"child");
-if(!state.picked)state.picked=[];
-if(!state.recurringTemplates)state.recurringTemplates=[];
-function todayKey(){
- let d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function normalizeEvent(event){
+  if(!event.dateKey)event.dateKey=todayKey();
+  if(event.alarmStart===undefined)event.alarmStart=true;
+  if(event.alarmEnd===undefined)event.alarmEnd=true;
+  if(!Array.isArray(event.days))event.days=[];
+  if(!event.repeat)event.repeat="none";
+  return event;
 }
-function weekday(){return new Date().getDay()}
-function applies(rule,day){
- if(rule.repeat==="daily")return true;
- if(rule.repeat==="weekdays")return day>=1&&day<=5;
- if(rule.repeat==="custom")return (rule.days||[]).includes(day);
- return false;
+function persist(){localStorage.setItem(CONFIG.storageKey,JSON.stringify(App.state));}
+function markChanged(){persist();App.changeVersion++;App.localDirty=!!App.syncCode;if(App.syncCode)syncPush();}
+function todayKey(){return dateKey(new Date());}
+function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function dateFromKey(key){const [y,m,d]=String(key).split("-").map(Number);return new Date(y,m-1,d);}
+function dateLabel(key){const d=dateFromKey(key),w=["日","月","火","水","木","金","土"];return `${d.getMonth()+1}月${d.getDate()}日（${w[d.getDay()]}）`;}
+function dateOptions(){const base=dateFromKey(todayKey()),items=[];for(let i=-7;i<=7;i++){const d=new Date(base);d.setDate(base.getDate()+i);items.push({key:dateKey(d),label:dateLabel(dateKey(d)),offset:i});}return items;}
+function selectedOffset(){return Math.round((dateFromKey(App.selectedDate)-dateFromKey(todayKey()))/86400000);}
+function selectedDateNotice(){return selectedOffset()===0?"":`<div class="dateNotice">⚠️ ${dateLabel(App.selectedDate)}の予定を表示しています</div>`;}
+
+/* ---------- 時刻・繰り返し ---------- */
+function minutes(value){
+  let s=String(value||"").trim().replace(/[：．。]/g,":");let h,m;
+  if(s.includes(":"))[h,m]=s.split(":").map(Number);
+  else if(/^\d{3,4}$/.test(s)){s=s.padStart(4,"0");h=Number(s.slice(0,2));m=Number(s.slice(2));}
+  else return NaN;
+  return h>=0&&h<=23&&m>=0&&m<=59?h*60+m:NaN;
 }
-let parentDateKey=todayKey();
-let parentTimeline=false;
-function dateFromKey(key){const [y,mo,d]=String(key).split("-").map(Number);return new Date(y,mo-1,d)}
-function dateKeyFromDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function weekdayForDateKey(key){return dateFromKey(key).getDay()}
-function dateLabel(key){const d=dateFromKey(key),w=["日","月","火","水","木","金","土"];return `${d.getMonth()+1}月${d.getDate()}日（${w[d.getDay()]}）`}
-function dateOptions(){const base=dateFromKey(todayKey()),out=[];for(let i=-7;i<=7;i++){const d=new Date(base);d.setDate(base.getDate()+i);const key=dateKeyFromDate(d);out.push({key,label:dateLabel(key),offset:i})}return out}
-function selectedDateOffset(){return Math.round((dateFromKey(parentDateKey)-dateFromKey(todayKey()))/86400000)}
-function ensureDateMaterialized(dateKey){
- const day=weekdayForDateKey(dateKey);
- for(const r of (state.recurringTemplates||[])){
-  if(!applies(r,day))continue;
-  if(state.events.some(e=>e.seriesId===r.seriesId&&e.dateKey===dateKey))continue;
-  state.events.push({...r,id:Date.now()+Math.random(),dateKey,seriesId:r.seriesId,done:false});
- }
+function formatTime(value){
+  const n=minutes(value);return Number.isFinite(n)?String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"):"";
 }
+function nowMinutes(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60;}
+function duration(start,end){const n=minutes(end)-minutes(start);return n<60?n+"ぷん":n%60?Math.floor(n/60)+"じかん"+n%60+"ぷん":Math.floor(n/60)+"じかん";}
+function applies(rule,day){if(rule.repeat==="daily")return true;if(rule.repeat==="weekdays")return day>=1&&day<=5;if(rule.repeat==="custom")return (rule.days||[]).includes(day);return false;}
+function ensureDateMaterialized(key){
+  const day=dateFromKey(key).getDay();
+  let changed=false;
+  for(const rule of App.state.recurringTemplates||[]){
+    if(!applies(rule,day))continue;
+    if(App.state.events.some(e=>e.seriesId===rule.seriesId&&e.dateKey===key))continue;
+    App.state.events.push({...rule,id:Date.now()+Math.random(),dateKey:key,done:false});
+    changed=true;
+  }
+  return changed;
+}
+function materializeToday(){ensureDateMaterialized(todayKey());}
 function cleanupOldEvents(){
- const today=dateFromKey(todayKey());
- const cutoff=new Date(today);cutoff.setDate(today.getDate()-7);
- const cutoffKey=dateKeyFromDate(cutoff);
- const before=state.events.length;
- state.events=state.events.filter(e=>(e.dateKey||todayKey())>=cutoffKey);
- return before!==state.events.length;
-}
-function setParentDate(key){parentDateKey=key;ensureDateMaterialized(key);save();render()}
-function setParentTimeline(on){
- parentTimeline=!!on;
- const pairs=[["parentListBtn","parentTimelineBtn"],["parentListBtnLower","parentTimelineBtnLower"]];
- pairs.forEach(([a,b])=>{
-   const x=document.getElementById(a),y=document.getElementById(b);
-   if(x)x.className=parentTimeline?"edit":"active";
-   if(y)y.className=parentTimeline?"active":"edit";
- });
- render();
-}
-function goToday(){parentDateKey=todayKey();parentTimeline=false;render()}
-function dateNotice(){return selectedDateOffset()===0?"":`<div class="dateNotice">⚠️ ${dateLabel(parentDateKey)}の予定を表示しています</div>`}
-function simpleTimeline(dateKey){
- ensureDateMaterialized(dateKey);
- const from=8*60,to=22*60,step=30,H=42;
- const hours=[];for(let t=from;t<=to;t+=30)hours.push(`<div class="timelineSimpleHour"><div class="timelineSimpleTime">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`);
- const events=state.events.filter(e=>(e.dateKey||todayKey())===dateKey).map(e=>{
-  const top=(m(e.start)-from)/step*H,h=(m(e.end)-m(e.start))/step*H;
-  return `<div class="timelineSimpleEvent" style="top:${top}px;height:${Math.max(36,h-4)}px;background:${palette[e.type]||palette.other}">${icon[e.type]||"⭐"} ${hifiEsc(e.name||"")}　${e.start}〜${e.end}</div>`;
- }).join("");
- const timelineHeight=((to-from)/step+1)*H;
- return `<div class="timelineSimple" style="height:${timelineHeight}px"><div>${hours.join("")}</div><div class="timelineSimpleEvents">${events}</div></div>`;
-}
-function materializeRecurring(){
- const day=weekday(),date=todayKey();
- state.events.forEach(e=>{if(!e.dateKey)e.dateKey=date});
- for(const r of (state.recurringTemplates||[])){
-   if(!applies(r,day))continue;
-   if(state.events.some(e=>e.seriesId===r.seriesId&&e.dateKey===date))continue;
-   state.events.push({...r,id:Date.now()+Math.random(),dateKey:date,seriesId:r.seriesId,done:false});
- }
+  const d=dateFromKey(todayKey());d.setDate(d.getDate()-7);const cutoff=dateKey(d);
+  App.state.events=App.state.events.filter(e=>(e.dateKey||todayKey())>=cutoff);
 }
 
-state.events.forEach(e=>{
- if(!e.dateKey)e.dateKey=todayKey();
- if(e.alarmStart===undefined)e.alarmStart=true;
- if(e.alarmEnd===undefined)e.alarmEnd=true;
-});
-materializeRecurring();
-cleanupOldEvents();
-function save(){localStorage.setItem(KEY,JSON.stringify(state))}
-function suppressImmediateAlarm(id,start,end){
- const n=now();
- const date=todayKey();
- if(start && Math.abs(n-m(start))<1.5)firedAlarms.add(date+"-"+id+"-start");
- if(end && Math.abs(n-m(end))<1.5)firedAlarms.add(date+"-"+id+"-end");
-}
-function m(s){
- let z=String(s||"").trim().replace(/[：．。]/g,":"); let h,x;
- if(z.includes(":"))[h,x]=z.split(":").map(Number);
- else if(/^\d{3,4}$/.test(z)){z=z.padStart(4,"0");h=+z.slice(0,2);x=+z.slice(2)}
- else return NaN;
- return h>=0&&h<=23&&x>=0&&x<=59?h*60+x:NaN;
-}
-function fmtTime(s){
- let z=String(s||"").trim().replace(/[：．。]/g,":"); let h,x;
- if(z.includes(":"))[h,x]=z.split(":").map(Number);
- else if(/^\d{3,4}$/.test(z)){z=z.padStart(4,"0");h=+z.slice(0,2);x=+z.slice(2)}
- else return "";
- return h>=0&&h<=23&&x>=0&&x<=59?String(h).padStart(2,"0")+":"+String(x).padStart(2,"0"):"";
-}
-function dur(a,b){let x=m(b)-m(a);return x<60?x+"ぷん":x%60?Math.floor(x/60)+"じかん"+x%60+"ぷん":Math.floor(x/60)+"じかん"}
-function now(){let d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
-function cur(){let n=now();return state.events.find(e=>m(e.start)<=n&&n<m(e.end))}
-function nxt(){let n=now();return [...state.events].filter(e=>(e.dateKey||todayKey())===todayKey()&&m(e.start)>n).sort((a,b)=>m(a.start)-m(b.start))[0]}
-function clock(ev,n,mini=false,forcedMinutes=null){
-  const total=ev?Math.max(0,m(ev.end)-m(ev.start)):0;
-  const remaining=forcedMinutes!==null
-    ? Math.max(0,forcedMinutes)
-    : (ev && !mini ? Math.max(0,m(ev.end)-n) : total);
-  const minutes=Math.min(remaining,60);
-  const size=mini?78:250;
-  const outer=mini?47:47;
-  const inner=mini?39:38;
+/* ---------- 表示用データ ---------- */
+function todayEvents(){return App.state.events.filter(e=>(e.dateKey||todayKey())===todayKey()).sort((a,b)=>minutes(a.start)-minutes(b.start));}
+function selectedEvents(){return App.state.events.filter(e=>(e.dateKey||todayKey())===App.selectedDate).sort((a,b)=>minutes(a.start)-minutes(b.start));}
+function currentEvent(){const n=nowMinutes();return todayEvents().find(e=>minutes(e.start)<=n&&n<minutes(e.end))||null;}
+function nextEvent(){const n=nowMinutes();return todayEvents().find(e=>minutes(e.start)>n)||null;}
+function escapeHtml(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 
-  function sector(mins){
-    if(mins<=0)return "";
-    const steps=Math.max(1,Math.ceil(mins));
-    const pts=[];
-    for(let i=0;i<=steps;i++){
-      const deg=Math.min(mins,i)*6;
-      const a=(deg-90)*Math.PI/180;
-      pts.push(`${(50+outer*Math.cos(a)).toFixed(3)},${(50+outer*Math.sin(a)).toFixed(3)}`);
-    }
-    for(let i=steps;i>=0;i--){
-      const deg=Math.min(mins,i)*6;
-      const a=(deg-90)*Math.PI/180;
-      pts.push(`${(50+inner*Math.cos(a)).toFixed(3)},${(50+inner*Math.sin(a)).toFixed(3)}`);
-    }
-    return `<polygon points="${pts.join(" ")}" fill="#bfe8ff"/>`;
-  }
-
+/* ---------- 時計 ---------- */
+function sectorPolygon(value,outer,inner){
+  if(value<=0)return "";const steps=Math.max(1,Math.ceil(value)),points=[];
+  for(let i=0;i<=steps;i++){const deg=Math.min(value,i)*6*Math.PI/180-Math.PI/2;points.push(`${50+outer*Math.cos(deg)},${50+outer*Math.sin(deg)}`);}
+  for(let i=steps;i>=0;i--){const deg=Math.min(value,i)*6*Math.PI/180-Math.PI/2;points.push(`${50+inner*Math.cos(deg)},${50+inner*Math.sin(deg)}`);}
+  return `<polygon points="${points.join(" ")}" fill="#bfe8ff"/>`;
+}
+function clockSvg(remaining,mini=false){
+  const size=mini?78:250,outer=47,inner=mini?39:38,value=Math.min(Math.max(remaining,0),60);
   let ticks="";
-  if(!mini){
-    for(let i=0;i<60;i++){
-      const a=i*6*Math.PI/180;
-      const r1=i%5===0?42:44,r2=47;
-      const x1=50+r1*Math.sin(a),y1=50-r1*Math.cos(a);
-      const x2=50+r2*Math.sin(a),y2=50-r2*Math.cos(a);
-      ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%5===0?'#8792a5':'#cbd1dc'}" stroke-width="${i%5===0?1.2:.65}"/>`;
-    }
-  }
-
-  let extra="";
-  if(remaining>60&&!mini){
-    const afterMain=remaining-60;
-    const full=Math.floor(afterMain/60),rem=afterMain%60;
-    for(let i=0;i<full;i++)extra+=`<div class="miniClock">${clock(null,0,true,60)}</div>`;
-    if(rem)extra+=`<div class="miniClock">${clock(null,0,true,rem)}</div>`;
-  }
-
-  // The hand represents the remaining minutes, not the current clock time.
-  // It appears only when the final (less-than-60-minute) clock is active.
-  const showHand=remaining<=60;
-  const handMinutes=Math.min(Math.max(remaining,0),60);
-  const ha=(handMinutes*6-90)*Math.PI/180;
-  const hx=50+23*Math.cos(ha),hy=50+23*Math.sin(ha);
-
-  return `<div class="clockWrap ${mini?'clockMiniWrap':''}">
-    ${extra?`<div class="extraClocks">${extra}</div>`:""}
-    <svg class="${mini?'miniClockSvg':'clockSvg'}" viewBox="0 0 100 100" aria-label="60分時計" style="width:${size}px;height:${size}px;display:block">
-      <circle cx="50" cy="50" r="${outer}" fill="#fff" stroke="#e4e8ef" stroke-width="2.5"/>
-      ${sector(minutes)}
-      ${ticks}
-      ${!mini?`<text x="50" y="13" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">00</text>
-      <text x="88" y="52" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">15</text>
-      <text x="50" y="94" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">30</text>
-      <text x="12" y="52" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">45</text>
-      ${showHand?`<line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="#455064" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="50" r="2.8" fill="#455064"/>`:""}`:""}
-    </svg>
-  </div>`;
+  if(!mini){for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5===0?42:44,r2=47,x1=50+r1*Math.sin(a),y1=50-r1*Math.cos(a),x2=50+r2*Math.sin(a),y2=50-r2*Math.cos(a);ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%5===0?'#8792a5':'#cbd1dc'}" stroke-width="${i%5===0?1.2:.65}"/>`;}}
+  const angle=(value*6-90)*Math.PI/180,hx=50+23*Math.cos(angle),hy=50+23*Math.sin(angle);
+  return `<svg viewBox="0 0 100 100" style="width:${size}px;height:${size}px;display:block" aria-label="60分時計"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#e4e8ef" stroke-width="2.5"/>${sectorPolygon(value,outer,inner)}${ticks}${!mini?`<text x="50" y="13" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">00</text><text x="88" y="52" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">15</text><text x="50" y="94" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">30</text><text x="12" y="52" text-anchor="middle" font-size="6.5" font-weight="900" fill="#7b8495">45</text><line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="#455064" stroke-width="2.2" stroke-linecap="round"/><circle cx="50" cy="50" r="2.8" fill="#455064"/>`:""}</svg>`;
+}
+function clockBlock(event){
+  const remaining=Math.max(0,minutes(event.end)-nowMinutes());
+  return `<div class="clockWrap">${durationClockSvg(remaining,formatTime(event.end))}</div>`;
 }
 
-function child(){
- const n=now(),c=cur(),q=nxt(),from=8*60,to=22*60,step=30,H=42;
- let previous=[...state.events].filter(e=>(e.dateKey||todayKey())===todayKey()&&m(e.end)<=n&&!e.done).sort((a,b)=>m(b.end)-m(a.end))[0];
- let hours="";for(let t=from;t<=to;t+=30)hours+=`<div class="hour"><div class="time">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`;
- let events=state.events.filter(e=>(e.dateKey||todayKey())===todayKey()).map(e=>{
-   let top=(m(e.start)-from)/step*H,h=(m(e.end)-m(e.start))/step*H;
-   let fin=e.done;
-   return `<div class="event ${fin?"finished":""}" style="top:${top}px;height:${Math.max(43,h-5)}px;background:${palette[e.type]||palette.other}">
-    <span class="ico">${icon[e.type]||"⭐"}</span><span class="nm">${e.name}</span>
-    <span class="when">${dur(e.start,e.end)}</span>
-    ${fin?`<button class="doneBtn doneCheck" title="おわった！を取り消す" aria-label="おわったを取り消す" onclick="event.stopPropagation();doneEvent(${e.id})">✓</button>`:`<button class="doneBtn" onclick="event.stopPropagation();doneEvent(${e.id})">おわった</button>`}
-   </div>`
- }).join("");
- let nt=(n-from)/step*H;
- let until=c?m(c.end):q?m(q.start):null;
- let rem=until==null?0:Math.max(0,Math.ceil(until-n));
- return `<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button onclick="setView('parent')">おとな</button></div></header>
- <main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${c?icon[c.type]+" "+c.name:"🌱 じゆうじかん"}</div><div class="nowHint">${c?"これを やろう！":"つぎの よていまで ゆっくりしよう"}</div>
- ${clock(c,n)}
- <div class="clockLegend">${c?"60分で1周。必要な時間を分だけ塗っています":"つぎのよていまで"}</div>
- ${until!=null?`<div class="remaining">${fmtTime(c?c.end:q.start)}まで。あと${rem}分</div>`:""}
- ${c&&!c.done?`<button class="primary" onclick="doneEvent(${c.id})">おわった！</button>`:""}
- ${previous?`<div class="past"><span>まえの予定</span><span class="pname">${icon[previous.type]} ${previous.name}</span><span class="spacer"></span><button class="pastDone" onclick="doneEvent(${previous.id})">おわった</button></div>`:""}
- <div class="next"><small>つぎは</small><strong>${q?q.start+"〜 "+icon[q.type]+" "+q.name:"🌙 きょうは おしまい"}</strong></div></section>
- <section class="timelineArea"><div class="timeline" style="height:${(to-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${nt}px"><span class="nowDot"></span></div></div></section></main>`
+function durationClockSvg(totalMinutes,endTimeText=""){
+  const total=Math.max(0,Math.floor(totalMinutes));
+  const hours=Math.floor(total/60);
+  const mins=total%60;
+
+  // 時計の清書版30で確定した寸法・色。ここを基準にする。
+  const CLOCK={
+    size:360, cx:180, cy:180,
+    outerR:156, minuteW:30,
+    hourR:110, hourW:18, minuteLabelR:129,
+    outerColor:"#8ed7f5", outerBase:"#dfe8f2",
+    hourColor:"#b9e5f4", hourBase:"#e3e9f1"
+  };
+  const {size,cx,cy,outerR,minuteW,hourR,hourW,minuteLabelR,
+    outerColor,outerBase,hourColor,hourBase}=CLOCK;
+
+  let svg=`<svg class="clockSvg" viewBox="0 0 ${size} ${size}" aria-label="${hours}時間${mins}分">`;
+
+  // 外側：分。60分で1周。
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${outerR}" fill="none" stroke="${outerBase}" stroke-width="${minuteW}"/>`;
+
+  // 分の塗りつぶし。
+  svg+=durationArcSvg(cx,cy,outerR,mins*6,minuteW,outerColor);
+
+  // 1分ごとの目盛り。塗りつぶしの上に描いて、目盛りを常に見えるようにする。
+  for(let m=0;m<60;m++){
+    const a=m*6*Math.PI/180;
+    const r1=m%5===0?140:145;
+    const r2=156;
+    const x1=cx+r1*Math.sin(a), y1=cy-r1*Math.cos(a);
+    const x2=cx+r2*Math.sin(a), y2=cy-r2*Math.cos(a);
+    svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${m%5===0?'#7d899d':'#c8ced9'}" stroke-width="${m%5===0?4:2}"/>`;
+  }
+
+  // 外側と内側の間：分の基準値。
+  // 実物の時計と同じ位置に 00 / 15 / 30 / 45 を置く。
+  for(const [m,label] of [[0,"00"],[15,"15"],[30,"30"],[45,"45"]]){
+    const a=m*6*Math.PI/180;
+    const x=cx+minuteLabelR*Math.sin(a);
+    const y=cy-minuteLabelR*Math.cos(a)+7;
+    svg+=`<text x="${x}" y="${y}" text-anchor="middle" class="minuteLabel">${label}</text>`;
+  }
+
+  // 内側：時間。1時間=30°。
+  // 1本のリングを、時間ごとの境界線で区切る。
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${hourR}" fill="none" stroke="${hourBase}" stroke-width="${hourW}"/>`;
+
+  const hourAngle=Math.min(hours,12)*30;
+  if(hourAngle>0){
+    svg+=durationArcSvg(cx,cy,hourR,hourAngle,hourW,hourColor);
+  }
+
+  // 1時間ごとの区切り線。
+  const dividerCount=Math.min(hours,12);
+  for(let h=0;h<=dividerCount;h++){
+    const a=(-90+h*30)*Math.PI/180;
+    const r1=hourR-hourW/2-1;
+    const r2=hourR+hourW/2+1;
+    const x1=cx+r1*Math.cos(a), y1=cy+r1*Math.sin(a);
+    const x2=cx+r2*Math.cos(a), y2=cy+r2*Math.sin(a);
+    svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2.4"/>`;
+  }
+
+  // 内側の時間の数字。0=12時、1=1時、2=2時...の時計方向。
+  const labelR=hourR-28;
+  for(let h=0;h<=Math.min(hours,12);h++){
+    const a=(-90+h*30)*Math.PI/180;
+    const x=cx+labelR*Math.cos(a);
+    const y=cy+labelR*Math.sin(a)+8;
+    svg+=`<text x="${x}" y="${y}" text-anchor="middle" class="hourLabel">${h}</text>`;
+  }
+
+  // 中央：残り時間。「あと」を少し上に置き、残り時間は1行の h/m 表記にする。
+    if(endTimeText){svg+=`<text x="${cx}" y="${cy-18}" text-anchor="middle" class="clockUntilInside">${endTimeText}まで</text>`;}
+  svg+=`<text x="${cx}" y="${cy+35}" text-anchor="middle" class="remainingText">${hours}<tspan class="timeUnit" dx="3">h</tspan>${String(mins).padStart(2,"0")}<tspan class="timeUnit" dx="3">m</tspan></text>`;
+    svg+=`</svg>`;
+  return svg;
 }
 
+function durationArcSvg(cx,cy,r,deg,width,fill){
+  if(deg<=0)return "";
+  const a0=-Math.PI/2;
+  const a1=a0+deg*Math.PI/180;
+  const x0=cx+Math.cos(a0)*r,y0=cy+Math.sin(a0)*r;
+  const x1=cx+Math.cos(a1)*r,y1=cy+Math.sin(a1)*r;
+  const large=deg>180?1:0;
+  return `<path d="M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}" fill="none" stroke="${fill}" stroke-width="${width}" stroke-linecap="butt"/>`;
+}
 
+function renderChild(){
+  const timelineScrollTop=document.querySelector(".timelineArea")?.scrollTop||0;
+  const n=nowMinutes(),current=currentEvent(),next=nextEvent(),all=todayEvents(),from=CONFIG.dayStart,step=CONFIG.timelineStep,H=CONFIG.timelineHeight;
+  const previous=[...all].filter(e=>minutes(e.end)<=n&&!e.done).sort((a,b)=>minutes(b.end)-minutes(a.end))[0];
+  const hours=Array.from({length:(CONFIG.dayEnd-from)/step+1},(_,i)=>{const t=from+i*step;return `<div class="hour"><div class="time">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`;}).join("");
+  const events=all.map(e=>{const top=(minutes(e.start)-from)/step*H,height=Math.max(43,(minutes(e.end)-minutes(e.start))/step*H-5);return `<div class="event ${e.done?'finished':''}" style="top:${top}px;height:${height}px;background:${PALETTE[e.type]||PALETTE.other}"><span class="ico">${ICON[e.type]||"⭐"}</span><span class="nm">${escapeHtml(e.name)}</span><span class="when">${duration(e.start,e.end)}</span>${e.done?`<button class="doneBtn doneCheck" data-action="toggle-done" data-id="${e.id}" title="おわった！を取り消す">✓</button>`:`<button class="doneBtn" data-action="toggle-done" data-id="${e.id}">おわった</button>`}</div>`;}).join("");
+  const lineTop=(n-from)/step*H;
+  const until=current?minutes(current.end):next?minutes(next.start):null;
+  const remain=until==null?0:Math.max(0,Math.ceil(until-n));
+  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${current?ICON[current.type]+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?"これを やろう！":"つぎの よていまで ゆっくりしよう"}</div>${current?clockBlock(current):clockSvg(0)}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${ICON[previous.type]||"⭐"} ${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+(ICON[next.type]||"⭐")+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>`;
+  const timelineArea=document.querySelector(".timelineArea");
+  if(timelineArea){
+    timelineArea.scrollTop=timelineScrollTop;
+    requestAnimationFrame(()=>{timelineArea.scrollTop=timelineScrollTop;});
+  }
+}
 
-
-let hifiCandidates=[];
+/* ---------- ハイファイ ---------- */
 const HIFI_NOISE=["ファミリータイム","年齢フリー","初級","中級","上級","ベイビー","学力UP","STEAM教育","運動","音楽","お勉強","じゅんびなしOK","くわしく見る"];
-function normalizeHifi(s){return String(s==null?"":s).replace(/[\u200b\u200c\ufeff]/g,"").replace(/^[\s•●○◯▪︎■◆◇]+/,"").trim()}
-function isHifiTime(s){return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(normalizeHifi(s))}
-function isHifiNoise(s){
- s=normalizeHifi(s);
- if(!s)return true;
- if(HIFI_NOISE.includes(s)||/^年齢フリー$/.test(s)||/^ひとり参加の目安/.test(s))return true;
- if(/^\d+\s*[～〜-]\s*\d+歳目安$/.test(s))return true;
- if(/^(?:さおり|れいか|けんた|なつ|なつほ|さちこ|まる|たけ)先生\s*[>＞›]?$/.test(s))return true;
- if(/^先生\s*[>＞›]?$/.test(s)||/^hifi-calendar\.vercel\.app$/i.test(s)||/^\d+%$/.test(s))return true;
- return false;
-}
-function isLikelyLessonTitle(s){
- s=normalizeHifi(s);
- return !!s && !isHifiTime(s) && !isHifiNoise(s) && s.length>=3 && !/^\d{1,2}:/.test(s);
-}
-function safeHifiCandidate(start,name){
- const s=fmtTime(start), n=normalizeHifi(name);
- if(!s||!n||n==="undefined"||n==="null"||n.length<3)return null;
- const endMin=m(s)+30;
- const end=`${String(Math.floor(endMin/60)%24).padStart(2,"0")}:${String(endMin%60).padStart(2,"0")}`;
- return {start:s,end,name:n,selected:false};
-}
+function normalizeHifi(value){return String(value??"").replace(/[\u200b\u200c\ufeff]/g,"").replace(/^[\s•●○◯▪︎■◆◇]+/,"").trim();}
+function isHifiTime(value){return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(normalizeHifi(value));}
+function isHifiNoise(value){const s=normalizeHifi(value);return !s||HIFI_NOISE.includes(s)||/^ひとり参加の目安/.test(s)||/^\d+\s*[～〜-]\s*\d+歳目安$/.test(s)||/^(?:さおり|れいか|けんた|なつ|なつほ|さちこ|まる|たけ)先生\s*[>＞›]?$/.test(s)||/^先生\s*[>＞›]?$/.test(s)||/^hifi-calendar\.vercel\.app$/i.test(s)||/^\d+%$/.test(s);}
 function parseHifiText(text){
- const lines=String(text==null?"":text).split(/\r?\n/).map(normalizeHifi).filter(Boolean);
- const positions=[];
- for(let i=0;i<lines.length;i++)if(isHifiTime(lines[i]))positions.push({t:lines[i],i});
- const out=[];
- for(let k=0;k<positions.length;k++){
-  const pos=positions[k].i, next=k+1<positions.length?positions[k+1].i:lines.length;
-  const block=lines.slice(pos+1,next);
-  const candidates=[];
-  for(let i=0;i<block.length;i++){
-   const s=block[i];
-   if(!isLikelyLessonTitle(s))continue;
-   if(s==="ラジオ体操" && block.slice(i+1).some(x=>/けんた先生と一緒にラジオ体操/.test(x)))continue;
-   candidates.push(s);
+  const lines=String(text??"").split(/\r?\n/).map(normalizeHifi).filter(Boolean),positions=[];
+  for(let i=0;i<lines.length;i++)if(isHifiTime(lines[i]))positions.push({time:lines[i],index:i});
+  const out=[];
+  for(let k=0;k<positions.length;k++){
+    const start=positions[k].index,end=k+1<positions.length?positions[k+1].index:lines.length,block=lines.slice(start+1,end);
+    const titles=block.filter((s,i)=>!isHifiNoise(s)&&s.length>=3&&!isHifiTime(s)&&!(s==="ラジオ体操"&&block.slice(i+1).some(x=>/けんた先生と一緒にラジオ体操/.test(x))));
+    if(!titles.length)continue;
+    const name=titles.slice().sort((a,b)=>b.length-a.length)[0],st=formatTime(positions[k].time),endMin=minutes(st)+30;
+    if(!st||!Number.isFinite(endMin)||endMin>=24*60)continue;
+    out.push({start:st,end:`${String(Math.floor(endMin/60)).padStart(2,"0")}:${String(endMin%60).padStart(2,"0")}`,name,selected:false});
   }
-  if(!candidates.length)continue;
-  const name=candidates.slice().sort((a,b)=>b.length-a.length)[0];
-  const c=safeHifiCandidate(positions[k].t,name);
-  if(c)out.push(c);
- }
- return out.filter((x,i,a)=>a.findIndex(y=>y.start===x.start&&y.name===x.name)===i);
+  return out.filter((x,i,a)=>a.findIndex(y=>y.start===x.start&&y.end===x.end&&y.name===x.name)===i);
 }
-function hifiEsc(s){
- return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function hifiCandidateHtml(){
+  if(!App.hifiCandidates.length)return "";
+  return `<div class="hifiCandidateList">${App.hifiCandidates.map((x,i)=>`<div class="hifiCandidate"><input type="checkbox" ${x.selected?"checked":""} data-hifi-index="${i}" data-hifi-field="selected"><input class="hifiTime" value="${escapeHtml(x.start)}" inputmode="numeric" data-hifi-index="${i}" data-hifi-field="start"><input class="hifiTitle" value="${escapeHtml(x.name)}" data-hifi-index="${i}" data-hifi-field="name"></div>`).join("")}<p class="muted">※終了時刻はデータとして保持されます。必要なら取り込み後に「時間変更」から変更できます。</p><button class="primary" style="width:100%;margin-top:9px" data-action="add-hifi">☑ 選択した予定を追加</button><div id="hifiAddStatus" class="muted" style="margin-top:7px"></div></div>`;
 }
-function renderHifiCandidates(){
- const valid=Array.isArray(hifiCandidates)?hifiCandidates.filter(x=>x&&typeof x==="object"&&x.start&&x.end&&x.name&&String(x.name)!=="undefined"):[]; 
- hifiCandidates=valid;
- if(!valid.length)return "";
- return `<div class="hifiCandidateList">${valid.map((x,i)=>`<div class="hifiCandidate" data-hi="${i}">
-  <input class="hifiCheck" type="checkbox" aria-label="この予定を追加" ${x.selected!==false?"checked":""} onchange="setHifiCandidate(${i},'selected',this.checked)">
-  <input class="hifiTime" value="${hifiEsc(x.start)}" inputmode="numeric" aria-label="開始時刻" onchange="setHifiCandidate(${i},'start',this.value)">
-  <input class="hifiTitle" value="${hifiEsc(x.name)}" aria-label="予定名" onchange="setHifiCandidate(${i},'name',this.value)">
- </div>`).join("")}
- <p class="muted">※終了時刻はデータとして保持されます。必要なら取り込み後に「編集」から変更できます。</p>
- <button class="primary" style="width:100%;margin-top:9px" onclick="addHifiCandidates()">☑ 選択した予定を追加</button>
- <div id="hifiAddStatus" class="muted" style="margin-top:7px"></div></div>`;
-}
-function setHifiCandidate(i,key,value){
- if(!hifiCandidates[i])return;
- const v=String(value==null?"":value);
- hifiCandidates[i][key]=key==="selected"?!!value:v;
-}
-function parseHifiPaste(){
- const el=document.getElementById("hifiPaste"),status=document.getElementById("hifiStatus");
- hifiCandidates=parseHifiText(el?el.value:"");
- if(status)status.textContent=hifiCandidates.length?`${hifiCandidates.length}件見つかりました。時間と内容を確認してね。`:"予定を見つけられませんでした。ハイファイの予定一覧をそのまま貼り付けてね。";
- const box=document.getElementById("hifiCandidates");if(box)box.innerHTML=renderHifiCandidates();
-}
+function parseHifiPaste(){const text=document.getElementById("hifiPaste")?.value||"";App.hifiCandidates=parseHifiText(text);const status=document.getElementById("hifiStatus");if(status)status.textContent=App.hifiCandidates.length?`${App.hifiCandidates.length}件見つかりました。時間と内容を確認してね。`:"予定を見つけられませんでした。ハイファイの予定一覧をそのまま貼り付けてね。";const box=document.getElementById("hifiCandidates");if(box)box.innerHTML=hifiCandidateHtml();}
 function addHifiCandidates(){
- const status=document.getElementById("hifiAddStatus");
- try{
-  const selected=(Array.isArray(hifiCandidates)?hifiCandidates:[]).filter(x=>x&&x.selected!==false&&x.start&&x.end&&x.name&&String(x.name)!=="undefined");
-  if(!selected.length){if(status)status.textContent="追加する予定にチェックを入れてね。";return;}
-  let added=0,skipped=0;
-  for(const x of selected){
-   const s=fmtTime(x.start),e=fmtTime(x.end),name=normalizeHifi(x.name);
-   if(!s||!e||m(e)<=m(s)||!name){skipped++;continue;}
-   if(state.events.some(ev=>(ev.dateKey||todayKey())===(parentDateKey||todayKey())&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}
-   const newId=Date.now()+Math.random();
-   state.events.push({id:newId,dateKey:parentDateKey||todayKey(),start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:true});
-   suppressImmediateAlarm(newId,s,e);
-   added++;
-  }
-  hifiCandidates=[];
-  save();
+  const selected=App.hifiCandidates.filter(x=>x.selected&&x.start&&x.end&&x.name),date=App.selectedDate;let added=0,skipped=0;
+  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:true});suppressImmediateAlarm(id,s,e);added++;}
+  const status=document.getElementById("hifiAddStatus");if(!selected.length){if(status)status.textContent="追加する予定にチェックを入れてね。";return;}App.hifiCandidates=[];markChanged();render();
+  const newStatus=document.getElementById("hifiStatus");if(newStatus)newStatus.textContent=`${added}件追加しました${skipped?`（${skipped}件は追加しませんでした）`:""}。`;
+}
+function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){el.focus();el.scrollIntoView({behavior:"smooth",block:"center"});}}
+
+/* ---------- 大人画面 ---------- */
+function parentHtml(){
+  const selected=App.selectedDate,events=selectedEvents(),opts=dateOptions().map(o=>`<option value="${o.key}" ${o.key===selected?"selected":""}>${o.label}${o.offset===0?"　今日":""}</option>`).join("");
+  const list=events.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}</span><span class="spacer">${duration(e.start,e.end)} ${e.repeat!=="none"?"🔄":""}</span>${e.done?`<span class="check">✔️おわった！</span>`:""}<button class="edit" data-action="edit-event" data-id="${e.id}">時間変更</button><button class="del" data-action="delete-event" data-id="${e.id}">削除</button></div>`).join("");
+  return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button data-action="view-child">こども</button><button class="on">おとな</button></div></header><main class="parent"><section class="card"><h2>📅 表示する日</h2><div class="dateSelectedTitle">${dateLabel(selected)}</div><div class="dateNav"><select id="selectedDate">${opts}</select><button class="dateTodayBtn" data-action="today">今日に戻る</button></div>${selectedDateNotice()}<div class="viewModeRow"><button type="button" class="${App.timeline?"edit":"active"}" data-action="list-view">📋 一覧で見る</button><button type="button" class="${App.timeline?"active":"edit"}" data-action="timeline-view">📊 縦軸で見る</button></div></section>
+<section class="card syncPanel"><h2>📱 iPad・iPhoneで予定を共有</h2><div id="syncSetup" style="display:${App.syncCode?"none":""}"><p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p><div class="syncRow"><button class="primary" data-action="create-share">新しい共有帳をつくる</button></div><div class="syncRow" style="margin-top:9px"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"><button class="edit" data-action="join-share">共有コードでつなぐ</button></div><div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div></div><div id="syncConnected" style="display:${App.syncCode?"":"none"}"><div>共有コード：<span class="syncCode">${escapeHtml(App.syncCode||"")}</span></div><div class="syncRow" style="margin-top:7px"><button data-action="sync-now">☁️ 今すぐ同期</button><button class="edit" data-action="disconnect-share">共有を解除</button></div><div class="syncStatus" id="syncStatus">同期中…</div></div></section>
+<section class="card"><h2>☀️ ハイファイ</h2><p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。選択中の日付に追加されます。</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" data-action="open-hifi">↗ ハイファイを開く</button><button class="edit" data-action="focus-hifi">📝 貼り付け欄へ</button></div><textarea id="hifiPaste" class="hifiPaste" placeholder="ハイファイからコピーした文字をここに貼り付けてね"></textarea><button class="primary" style="width:100%;margin-top:8px" data-action="parse-hifi">🔎 貼り付けた文字から予定を作る</button><div id="hifiStatus" class="muted" style="margin-top:7px"></div><div id="hifiCandidates">${hifiCandidateHtml()}</div></section>
+<section class="card"><h2>🔔 音</h2><button class="primary" data-action="test-audio">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section>
+<section class="card"><h2>➕ ${dateLabel(selected)}の予定を追加</h2>${selectedDateNotice()}<div class="addRows"><div class="addRow"><input id="addStart" type="text" inputmode="numeric" enterkeyhint="next" placeholder="開始時間"><input id="addEnd" type="text" inputmode="numeric" enterkeyhint="next" placeholder="終了時間"><select id="addType"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select><input id="addName" placeholder="予定の内容"></div><div class="addRowButtons"><button class="primary" data-action="add-simple">追加</button><button class="edit" data-action="open-detail">詳細追加（繰り返し・アラーム）</button></div></div></section>
+<section class="card"><div class="lowerScheduleHead"><h2>📅 ${dateLabel(selected)}の予定</h2><div class="lowerDateNav"><select id="selectedDateBottom" aria-label="表示する日">${opts}</select><button type="button" data-action="today">今日</button><button type="button" class="${App.timeline?"edit":"active"}" data-action="list-view">一覧</button><button type="button" class="${App.timeline?"active":"edit"}" data-action="timeline-view">縦軸</button></div></div><div id="parentSchedule">${App.timeline?timelineHtml(events):`<div class="list">${list}</div>`}</div></section></main>${modalHtml()}`;
+}
+function timelineHtml(events){
+  const from=CONFIG.dayStart,to=CONFIG.dayEnd,step=CONFIG.timelineStep,H=CONFIG.timelineHeight;let hours="";for(let t=from;t<=to;t+=step)hours+=`<div class="timelineSimpleHour"><div class="timelineSimpleTime">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`;
+  const blocks=events.map(e=>{const top=(minutes(e.start)-from)/step*H,h=(minutes(e.end)-minutes(e.start))/step*H;return `<div class="timelineSimpleEvent" style="top:${top}px;height:${Math.max(36,h-4)}px;background:${PALETTE[e.type]||PALETTE.other}">${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}　${e.start}〜${e.end}</div>`;}).join("");
+  return `<div class="timelineSimple" style="height:${((to-from)/step+1)*H}px">${hours}<div class="timelineSimpleEvents">${blocks}</div></div>`;
+}
+function modalHtml(){return `<div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid"><input id="modalStart" type="text" inputmode="numeric" placeholder="9:05"><input id="modalEnd" type="text" inputmode="numeric" placeholder="9:35"><select id="modalType"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select><input id="modalName" placeholder="予定の名前"><select id="modalRepeat"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select></div><div id="daysBox" class="days">${["日","月","火","水","木","金","土"].map((d,i)=>`<label><input type="checkbox" value="${i}">${d}</label>`).join("")}</div><div class="alarmBox"><b>🔔 アラーム</b><label><input id="alarmStart" type="checkbox" checked> 開始時に鳴らす</label><label><input id="alarmEnd" type="checkbox"> 終了時に鳴らす</label></div><div id="repeatEditBox"></div><div class="modalActions"><button class="secondaryCancel" data-action="close-modal">キャンセル</button><button class="primary saveMain" data-action="save-event">保存</button></div></div></div>`;}
+
+/* ---------- 予定操作 ---------- */
+function setView(view){App.view=view==="parent"?"parent":"child";App.state.view=App.view;persist();render();}
+function setSelectedDate(key){
+  App.selectedDate=key;
+  if(ensureDateMaterialized(key))persist();
   render();
-  if(status&&skipped)status.textContent=`${added}件追加しました（${skipped}件は追加しませんでした）。`;
- }catch(err){
-  if(status)status.textContent="追加中にエラーが出ました。候補の時間と内容を確認してね。";
-  console.error(err);
- }
 }
-function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){el.focus();el.scrollIntoView({behavior:"smooth",block:"center"})}}
-function parent(){
- const selected=parentDateKey||todayKey();
- ensureDateMaterialized(selected);
- let list=[...state.events].filter(e=>(e.dateKey||todayKey())===selected).sort((a,b)=>m(a.start)-m(b.start));
- const opts=dateOptions().map(o=>`<option value="${o.key}" ${o.key===selected?"selected":""}>${o.label}${o.offset===0?"　今日":""}</option>`).join("");
- return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button onclick="setView('child')">こども</button><button class="on">おとな</button></div></header>
- <main class="parent">
- <section class="card"><h2>📅 表示する日</h2><div class="dateSelectedTitle">${dateLabel(selected)}</div><div class="dateNav"><select onchange="setParentDate(this.value)">${opts}</select><button class="dateTodayBtn" onclick="goToday()">今日に戻る</button></div>${dateNotice()}<div class="viewModeRow"><button type="button" id="parentListBtn" class="${parentTimeline?"edit":"active"}" onclick="setParentTimeline(false)">📋 一覧で見る</button><button type="button" id="parentTimelineBtn" class="${parentTimeline?"active":"edit"}" onclick="setParentTimeline(true)">📊 縦軸で見る</button></div></section>
- <section class="card syncPanel">
-<h2>📱 iPad・iPhoneで予定を共有</h2>
-<div id="syncSetup">
-<p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p>
-<div class="syncRow" style="margin-top:7px">
-<button class="primary" onclick="createSyncShare()">新しい共有帳をつくる</button>
-</div>
-<div class="syncRow" style="margin-top:9px">
-<input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード">
-<button class="edit" onclick="joinSyncShare()">共有コードでつなぐ</button>
-</div>
-<div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div>
-</div>
-<div id="syncConnected" style="display:none">
-<div>共有コード：<span class="syncCode" id="syncCodeDisplay"></span></div>
-<div class="syncRow" style="margin-top:7px"><button onclick="syncNow(true)">☁️ 今すぐ同期</button><button class="edit" onclick="disconnectSync()">共有を解除</button></div>
-<div class="syncStatus" id="syncStatus">同期中…</div>
-</div>
-</section><section class="card"><h2>☀️ ハイファイ</h2>
-<p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。選択中の日付に追加されます。</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" onclick="window.open('https://hifi-calendar.vercel.app','_blank')">↗ ハイファイを開く</button><button class="edit" onclick="focusHifiPaste()">📝 貼り付け欄へ</button></div>
-<textarea id="hifiPaste" class="hifiPaste" placeholder="ハイファイからコピーした文字をここに貼り付けてね"></textarea>
-<button class="primary" style="width:100%;margin-top:8px" onclick="parseHifiPaste()">🔎 貼り付けた文字から予定を作る</button>
-<div id="hifiStatus" class="muted" style="margin-top:7px"></div><div id="hifiCandidates">${renderHifiCandidates()}</div>
-</section>
-<section class="card"><h2>🔔 音</h2><button class="primary" onclick="testAudio()">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section>
-<section class="card"><h2>➕ ${dateLabel(selected)}の予定を追加</h2>${dateNotice()}
-<div class="addRows"><div class="addRow">
-<input id="s" type="text" inputmode="numeric" enterkeyhint="next" placeholder="開始時間" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('e').focus()}">
-<input id="e" type="text" inputmode="numeric" enterkeyhint="next" placeholder="終了時間" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('n').focus()}">
-<select id="t"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
-<input id="n" enterkeyhint="done" placeholder="予定の内容" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
-</div><div class="addRowButtons"><button class="primary" onclick="add()">追加</button><button class="edit" onclick="openModal()">詳細追加（繰り返し・アラーム）</button></div></div>
-</section>
-<section class="card"><div class="lowerScheduleHead"><h2>📅 ${dateLabel(selected)}の予定</h2><div class="lowerDateNav"><select aria-label="表示する日" onchange="setParentDate(this.value)">${opts}</select><button type="button" onclick="goToday()">今日</button><button type="button" id="parentListBtnLower" class="${parentTimeline?"edit":"active"}" onclick="setParentTimeline(false)">一覧</button><button type="button" id="parentTimelineBtnLower" class="${parentTimeline?"active":"edit"}" onclick="setParentTimeline(true)">縦軸</button></div></div>
-<div id="parentListView" class="list" style="display:${parentTimeline?"none":"block"}">${list.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${icon[e.type]} ${e.name}</span><span class="spacer">${dur(e.start,e.end)} ${e.repeat&&e.repeat!=="none"?"🔄":""}</span>${e.done?'<span class="check">✔️おわった！</span>':""}<button class="edit" onclick="openModal(${e.id})">時間変更</button><button class="del" onclick="del(${e.id})">削除</button></div>`).join("")}</div>
-<div id="parentTimelineView" style="display:${parentTimeline?"block":"none"}">${simpleTimeline(selected)}</div>
-</section></main>
- <div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid">
- <input id="ms" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:05" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('me').focus()}"><input id="me" type="text" inputmode="numeric" enterkeyhint="next" placeholder="9:35" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('mn').focus()}">
- <select id="mt"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select>
- <input id="mn" enterkeyhint="done" placeholder="予定の名前" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
- <select id="mr"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select>
- </div>
- <div id="daysBox" class="days">${["日","月","火","水","木","金","土"].map((d,i)=>`<label><input type="checkbox" value="${i}">${d}</label>`).join("")}</div>
- <div class="alarmBox"><b>🔔 アラーム</b><label><input id="alarmStart" type="checkbox" checked> 開始時に鳴らす</label><label><input id="alarmEnd" type="checkbox" checked> 終了時に鳴らす</label></div>
- <div id="repeatEditBox" class="repeatEdit"></div>
- <div class="modalActions"><button class="secondaryCancel" onclick="closeModal()">キャンセル</button><button class="primary saveMain" onclick="saveEvent()">保存</button></div></div></div>`
-}
-
-function pick(id){state.picked=state.picked.includes(id)?state.picked.filter(x=>x!==id):[...state.picked,id];save();render()}
-async function loadHifi(){
- const status=document.getElementById("hifiStatus");
- status.textContent="ハイファイの予定を読み込んでいます…";
- try{
-   const res=await fetch("https://hifi-calendar.vercel.app/",{mode:"cors",cache:"no-store"});
-   const text=await res.text();
-   const doc=new DOMParser().parseFromString(text,"text/html");
-   const body=(doc.body?.innerText||"").replace(/\s+/g," ");
-   const found=[];
-   const re=/(\d{1,2}):(\d{2})\s*[〜～-]\s*(\d{1,2}):(\d{2})\s*([^\d]{1,40})/g;
-   let hit;
-   while((hit=re.exec(body))){
-     const st=fmtTime(`${hit[1]}:${hit[2]}`),en=fmtTime(`${hit[3]}:${hit[4]}`);
-     if(st&&en&&m(en)>m(st))found.push({id:"hf-"+found.length,start:st,end:en,type:"hifi",name:("ハイファイ・"+hit[5].trim()).slice(0,30)});
-   }
-   if(found.length){
-     const unique=found.filter((x,i,a)=>a.findIndex(y=>y.start===x.start&&y.end===x.end&&y.name===x.name)===i);
-     window.hifiLoaded=unique;state.picked=[];renderLegacyHifiCandidates(unique);
-     status.textContent=`${unique.length}件見つかりました。追加したい予定を選んでね。`;
-   }else{
-     status.textContent="このページから予定データを直接取得できませんでした。ハイファイを開いて確認してください。";
-   }
- }catch(err){
-   status.textContent="自動取得できませんでした（外部サイトの制限の可能性があります）。「ハイファイを開く」から確認できます。";
- }
-}
-function renderLegacyHifiCandidates(list){
- const box=document.getElementById("hifiCandidates");if(!box)return;
- box.innerHTML=list.map(x=>`<label class="candidate"><input type="checkbox" onchange="toggleLoadedHifi('${x.id}')"><b>${x.start}〜${x.end}</b><span>🧑‍💻 ${x.name.replace("ハイファイ・","")}</span></label>`).join("");
-}
-function toggleLoadedHifi(id){
- state.picked=state.picked.includes(id)?state.picked.filter(x=>x!==id):[...state.picked,id];
-}
-
-function addHifi(){
- let source=window.hifiLoaded||sampleHifi;
- state.picked.forEach(id=>{
-   let x=source.find(y=>y.id===id);
-   if(x&&!state.events.some(e=>(e.dateKey||todayKey())===todayKey()&&e.start===x.start&&e.end===x.end&&e.name===x.name))
-     state.events.push({...x,id:Date.now()+Math.random(),done:false,repeat:"none",days:[],dateKey:todayKey(),alarmStart:true,alarmEnd:true});
- });
- state.picked=[];save();render()
-}
-function add(){
- let s=fmtTime(document.getElementById("s").value),e=fmtTime(document.getElementById("e").value),t=document.getElementById("t").value,n=document.getElementById("n").value.trim()||defaultEventName(t);
- if(!s||!e||m(e)<=m(s)){alert("時間を「9:05」のように入力してね");return}
- const newId=Date.now();
- state.events.push({id:newId,start:s,end:e,type:t,name:n,done:false,repeat:"none",days:[],dateKey:parentDateKey||todayKey(),alarmStart:true,alarmEnd:false});
- suppressImmediateAlarm(newId,s,e);save();render()
-}
-function doneEvent(id){let e=state.events.find(x=>x.id===id);if(e){e.done=!e.done;save();render()}}
-let editingId=null;
+function addSimple(){const s=formatTime(document.getElementById("addStart")?.value),e=formatTime(document.getElementById("addEnd")?.value),type=document.getElementById("addType")?.value||"study",name=(document.getElementById("addName")?.value||"").trim()||DEFAULT_NAME[type];if(!s||!e||minutes(e)<=minutes(s)){alert("時間を「9:05」のように入力してね");return;}const id=Date.now();App.state.events.push({id,start:s,end:e,type,name,done:false,repeat:"none",days:[],dateKey:App.selectedDate,alarmStart:true,alarmEnd:false});suppressImmediateAlarm(id,s,e);markChanged();render();}
+function toggleDone(id){const e=App.state.events.find(x=>String(x.id)===String(id));if(!e)return;e.done=!e.done;markChanged();render();}
 function openModal(id=null){
- editingId=id;
- let existing=id?state.events.find(x=>x.id===id):null;
- let e=existing||{start:"",end:"",type:"study",name:"",repeat:"none",days:[],alarmStart:true,alarmEnd:false};
- document.getElementById("modalTitle").textContent=id?"予定の時間変更":"予定を追加";
- document.getElementById("ms").value=id?"":(e.start||"");
- document.getElementById("me").value=id?"":(e.end||"");
- document.getElementById("mt").value=e.type||"study";
- document.getElementById("mn").value=id?(e.name||""):"";
- document.getElementById("mr").value=e.repeat||"none";
- document.getElementById("alarmStart").checked=e.alarmStart!==false;
- document.getElementById("alarmEnd").checked=e.alarmEnd!==false;
- document.querySelectorAll("#daysBox input").forEach(x=>x.checked=(e.days||[]).includes(Number(x.value)));
- document.getElementById("daysBox").style.display=e.repeat==="custom"?"flex":"none";
- document.getElementById("repeatEditBox").innerHTML=id
-   ? `<div class="originalTime">元の予定時間：<b>${e.start}〜${e.end}</b><br><small>変更後の時間を下の欄に入力してね。</small></div>`
-     +(e.repeat&&e.repeat!=="none"?`<small class="muted">繰り返し予定を編集すると、保存時に「今日だけ」か「明日以降も全部」を選べます。</small>`:"")
-   : `<small class="muted">開始・終了時間と予定内容を入力してね。</small>`;
- document.getElementById("modalBack").style.display="flex";
+  App.editingId=id;const existing=id?App.state.events.find(e=>String(e.id)===String(id)):null,e=existing||{start:"",end:"",type:"study",name:"",repeat:"none",days:[],alarmStart:true,alarmEnd:false};
+  document.getElementById("modalTitle").textContent=id?"予定の時間変更":"予定を追加";document.getElementById("modalStart").value=id?"":e.start||"";document.getElementById("modalEnd").value=id?"":e.end||"";document.getElementById("modalType").value=e.type||"study";document.getElementById("modalName").value=id?(e.name||""):"";document.getElementById("modalRepeat").value=e.repeat||"none";document.getElementById("alarmStart").checked=e.alarmStart!==false;document.getElementById("alarmEnd").checked=e.alarmEnd===true;document.querySelectorAll("#daysBox input").forEach(x=>x.checked=(e.days||[]).includes(Number(x.value)));document.getElementById("daysBox").style.display=e.repeat==="custom"?"flex":"none";document.getElementById("repeatEditBox").innerHTML=id?`<div class="originalTime">元の予定時間：<b>${e.start}〜${e.end}</b><br><small>変更後の時間を下の欄に入力してね。</small></div>${e.repeat!=="none"?`<small class="muted">繰り返し予定を編集すると、保存時に「今日だけ」か「明日以降も全部」を選べます。</small>`:""}`:`<small class="muted">開始・終了時間と予定内容を入力してね。</small>`;document.getElementById("modalBack").style.display="flex";
 }
-function closeModal(){
- if(!editingId){
-  const s=document.getElementById("ms").value.trim(),e=document.getElementById("me").value.trim(),n=document.getElementById("mn").value.trim();
-  if(s||e||n){
-   if(!confirm("入力した内容をキャンセルして閉じますか？"))return;
+function closeModal(force=false){
+  if(!force&&!App.editingId){
+    const dirty=["modalStart","modalEnd","modalName"].some(id=>(document.getElementById(id)?.value||"").trim());
+    if(dirty&&!confirm("入力した内容をキャンセルして閉じますか？"))return;
   }
- }
- document.getElementById("modalBack").style.display="none";
+  document.getElementById("modalBack").style.display="none";
+  App.editingId=null;
 }
-
-function updateRecurringTemplate(obj,old){
- const seriesId=old&&old.seriesId?old.seriesId:("series-"+Date.now()+"-"+Math.random());
- const rule={seriesId,start:obj.start,end:obj.end,type:obj.type,name:obj.name,repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};
- let i=(state.recurringTemplates||[]).findIndex(r=>r.seriesId===seriesId);
- if(i>=0)state.recurringTemplates[i]=rule;else state.recurringTemplates.push(rule);
- obj.seriesId=seriesId;
- return obj;
-}
-const DEFAULT_EVENT_NAMES={bath:"おふろ",meal:"ごはん",game:"げーむ",study:"おべんきょう",free:"じゆうじかん",sleep:"ねる",hifi:"ハイファイ"};
-function defaultEventName(type){return DEFAULT_EVENT_NAMES[type]||"予定"}
+function updateRecurringTemplate(obj,old){const seriesId=old?.seriesId||`series-${Date.now()}-${Math.random()}`,rule={seriesId,start:obj.start,end:obj.end,type:obj.type,name:obj.name,repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};const i=(App.state.recurringTemplates||[]).findIndex(r=>r.seriesId===seriesId);if(i>=0)App.state.recurringTemplates[i]=rule;else App.state.recurringTemplates.push(rule);obj.seriesId=seriesId;return obj;}
 function saveEvent(){
- let old=editingId?state.events.find(x=>x.id===editingId):null;
- const sInput=document.getElementById("ms").value.trim();
- const eInput=document.getElementById("me").value.trim();
- const nameInput=document.getElementById("mn").value.trim();
- let s=sInput?fmtTime(sInput):(old?old.start:"");
- let e=eInput?fmtTime(eInput):(old?old.end:"");
- let repeat=document.getElementById("mr").value;
- let days=[...document.querySelectorAll("#daysBox input:checked")].map(x=>Number(x.value));
- if(!s||!e||m(e)<=m(s)){alert("時間を「9:05」のように入力してね");return}
- if(repeat==="custom"&&!days.length){alert("繰り返す曜日を1つ以上選んでね");return}
-
- const type=document.getElementById("mt").value;
- const name=nameInput||(old?old.name:defaultEventName(type));
- let obj={start:s,end:e,type,name,
-          repeat,days,done:old?!!old.done:false,dateKey:old&&old.dateKey?old.dateKey:(parentDateKey||todayKey()),
-          alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked};
-
- if(editingId){
-   if(old&&old.repeat&&old.repeat!=="none"){
-     let all=confirm("この繰り返し予定を、明日以降もすべて変更しますか？\n\n［OK］明日以降も全部変更\n［キャンセル］今日のこの予定だけ変更");
-     if(all){
-       obj=updateRecurringTemplate(obj,old);
-       obj.id=editingId;
-       state.events=state.events.map(x=>x.id===editingId?obj:x);
-     }else{
-       obj.id=editingId;obj.repeat="none";obj.days=[];obj.seriesId=undefined;
-       state.events=state.events.map(x=>x.id===editingId?obj:x);
-     }
-   }else{
-     obj.id=editingId;obj.seriesId=old&&old.seriesId;
-     if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,old);
-     state.events=state.events.map(x=>x.id===editingId?obj:x);
-   }
- }else{
-   obj.id=Date.now();
-   if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,null);
-   state.events.push(obj);
- }
- materializeRecurring();save();closeModal();render()
-}
-function del(id){
- let e=state.events.find(x=>x.id===id);
- if(e&&e.seriesId&&e.repeat&&e.repeat!=="none"){
-   if(confirm("繰り返し予定です。今日の予定だけ削除しますか？")){state.events=state.events.filter(x=>x.id!==id);save();render()}
-   return;
- }
- state.events=state.events.filter(e=>e.id!==id);save();render()
-}
-let audioCtx=null;
-let firedAlarms=new Set();
-async function unlockAudio(){
- try{
-  const C=window.AudioContext||window.webkitAudioContext;
-  if(!C)return false;
-  if(!audioCtx)audioCtx=new C();
-  if(audioCtx.state==="suspended")await audioCtx.resume();
-  return audioCtx.state==="running";
- }catch(e){return false}
-}
-async function playAlarm(){
- const ok=await unlockAudio();if(!ok)return false;
- try{
-  const notes=[[523.25,.42],[659.25,.42],[783.99,.48],[659.25,.42],[523.25,2.10]];
-  const gap=.035,now=audioCtx.currentTime;let t=now;
-  for(const [freq,dur] of notes){
-   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-   o.type="sine";o.frequency.setValueAtTime(freq,t);
-   g.gain.setValueAtTime(.0001,t);
-   g.gain.exponentialRampToValueAtTime(.20,t+.035);
-   g.gain.setValueAtTime(.20,t+Math.max(.04,dur-.14));
-   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-   o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);
-   t+=dur+gap;
-  }
-  return true;
- }catch(e){return false}
-}
-async function testAudio(){
- const s=document.getElementById("audioStatus"),ok=await playAlarm();
- if(s)s.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";
-}
-
-function checkAlarms(){
- const n=now(),date=todayKey();
- for(const e of state.events.filter(x=>(x.dateKey||date)===date)){
-   const s=m(e.start),en=m(e.end);
-   if(e.alarmStart!==false && Math.abs(n-s)<1.2){
-     const k=date+"-"+e.id+"-start";if(!firedAlarms.has(k)){firedAlarms.add(k);playAlarm()}
-   }
-   if(e.alarmEnd!==false && Math.abs(n-en)<1.2){
-     const k=date+"-"+e.id+"-end";if(!firedAlarms.has(k)){firedAlarms.add(k);playAlarm()}
-   }
- }
-}
-
-function setView(v){localView=v==="parent"?"parent":"child";state.view=localView;localStorage.setItem(KEY,JSON.stringify(state));render()}
-function render(){
-  const root=document.getElementById("root");
-  const oldTimeline=root.querySelector(".timelineArea");
-  const oldScrollTop=oldTimeline?oldTimeline.scrollTop:null;
-  root.innerHTML=localView==="child"?child():parent();
-  if(syncCode)syncUI();
-  if(oldScrollTop!==null){
-    requestAnimationFrame(()=>{
-      const timeline=root.querySelector(".timelineArea");
-      if(timeline){
-        const restore=()=>{timeline.scrollTop=Math.min(oldScrollTop,Math.max(0,timeline.scrollHeight-timeline.clientHeight));};
-        restore();
-        requestAnimationFrame(restore);
+  const old=App.editingId?App.state.events.find(e=>String(e.id)===String(App.editingId)):null;
+  const rawStart=document.getElementById("modalStart").value.trim(),rawEnd=document.getElementById("modalEnd").value.trim();
+  const s=rawStart?formatTime(rawStart):(old?old.start:"");
+  const e=rawEnd?formatTime(rawEnd):(old?old.end:"");
+  const repeat=document.getElementById("modalRepeat").value,days=[...document.querySelectorAll("#daysBox input:checked")].map(x=>Number(x.value));
+  if(!s||!e||minutes(e)<=minutes(s)){alert("時間を「9:05」のように入力してね");return;}if(repeat==="custom"&&!days.length){alert("繰り返す曜日を1つ以上選んでね");return;}
+  const type=document.getElementById("modalType").value,name=(document.getElementById("modalName").value||"").trim()||(old?old.name:DEFAULT_NAME[type]);let obj={start:s,end:e,type,name,repeat,days,done:old?!!old.done:false,dateKey:old?.dateKey||App.selectedDate,alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked};
+  if(old){
+    if(old.repeat&&old.repeat!=="none"){
+      const all=confirm("この繰り返し予定を、明日以降もすべて変更しますか？\n\n［OK］明日以降も全部変更\n［キャンセル］今日のこの予定だけ変更");
+      if(all){
+        obj=updateRecurringTemplate(obj,old);
+        obj.id=old.id;
+        const seriesId=obj.seriesId;
+        const baseDate=old.dateKey||App.selectedDate;
+        App.state.events=App.state.events.map(x=>{
+          if(x.id===old.id)return obj;
+          if(x.seriesId===seriesId&&x.dateKey>baseDate){
+            return {...x,start:obj.start,end:obj.end,type:obj.type,name:obj.name,repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};
+          }
+          return x;
+        });
+      }else{
+        obj.id=old.id;
+        obj.repeat="none";
+        obj.days=[];
+        obj.seriesId=undefined;
+        App.state.events=App.state.events.map(x=>x.id===old.id?obj:x);
       }
-    });
-  }
-}
-// Sync code is initialized before the first render so a saved parent view cannot cause a blank screen.
-let syncCode=null;
-render();
-setInterval(()=>{
- const changed=materializeRecurring();
- checkAlarms();
- if(localView==="child"||changed)render();
-},30000);
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="mr"){document.getElementById("daysBox").style.display=e.target.value==="custom"?"flex":"none"}});
-
-const SYNC_URL="https://kxahgtbcmxcxvaupyuhf.supabase.co";
-const SYNC_KEY="sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y";
-let supabaseClient=null,syncTimer=null,syncBusy=false;
-
-function setSyncStatus(t){const e=document.getElementById("syncStatus");if(e)e.textContent=t}
-function validSyncCode(c){return /^\d{6}$/.test(String(c||"").trim())}
-function syncUI(){
- const setup=document.getElementById("syncSetup"),conn=document.getElementById("syncConnected");
- if(!setup||!conn)return;
- setup.style.display=syncCode?"none":"";
- conn.style.display=syncCode?"":"none";
- const d=document.getElementById("syncCodeDisplay");if(d)d.textContent=syncCode||"";
-}
-function makeSyncCode(){return String(Math.floor(100000+Math.random()*900000))}
-async function syncRead(code){
- const {data,error}=await supabaseClient.rpc("get_schedule_share",{p_code:code});
- if(error)throw error;
- return data;
-}
-async function createSyncShare(){
- if(!supabaseClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return}
- const code=makeSyncCode();
- try{
-  const shareData={...state,view:undefined};delete shareData.view;
-  const {data,error}=await supabaseClient.rpc("create_schedule_share",{p_code:code,p_data:shareData});
-  if(error){
-    console.error(error);
-    alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");
-    return;
-  }
-  syncCode=code;
-  localStorage.setItem("kidsClockSyncCode",code);
-  setView("parent");
-  syncUI();
-  setSyncStatus("共有帳を作りました");
-  startSync(false);
- }catch(e){console.error(e);alert("接続できませんでした。")}
-}
-async function joinSyncShare(){
- const code=(document.getElementById("syncCodeInput").value||"").trim();
- if(!validSyncCode(code)){alert("6けたの数字を入力してね");return}
- try{
-  const data=await syncRead(code);
-  if(!data){alert("その共有コードは見つからないよ");return}
-  syncCode=code;localStorage.setItem("kidsClockSyncCode",code);
-  if(data.events&&Array.isArray(data.events)){state={...state,...data,view:localView};localStorage.setItem(KEY,JSON.stringify(state));render()}
-  syncUI();setSyncStatus("接続しました");startSync();
- }catch(e){console.error(e);alert("接続できませんでした。")}
-}
-function isUserEditing(){
-  const active=document.activeElement;
-  if(!active)return false;
-  if(active.matches("input,textarea,select"))return true;
-  if(active.closest(".modalBack"))return true;
-  if(active.closest(".hifiCandidateList"))return true;
-  return false;
-}
-
-async function syncNow(push=false){
- if(!syncCode||!supabaseClient||syncBusy)return;
- if(!push && isUserEditing())return;
-  syncBusy=true;
- try{
-  if(push){
-   cleanupOldEvents();
-   const shareData={...state,view:undefined};delete shareData.view;
-   const {error}=await supabaseClient.rpc("update_schedule_share",{p_code:syncCode,p_data:shareData});
-   if(error)throw error;
+    }else{
+      obj.id=old.id;
+      obj.seriesId=old.seriesId;
+      if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,old);
+      App.state.events=App.state.events.map(x=>x.id===old.id?obj:x);
+    }
   }else{
-   const data=await syncRead(syncCode);
-   if(data&&Array.isArray(data.events)){
-    state={...state,...data,view:localView};
-    cleanupOldEvents();
-    localStorage.setItem(KEY,JSON.stringify(state));
-    render();
-   }
+    obj.id=Date.now();
+    if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,null);
+    App.state.events.push(obj);
   }
-  setSyncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));
- }catch(e){console.warn("sync",e);setSyncStatus("同期できませんでした")}
- finally{syncBusy=false}
+  ensureDateMaterialized(App.selectedDate);markChanged();closeModal(true);render();checkAlarms();
 }
-function startSync(readNow=true){if(syncTimer)clearInterval(syncTimer);if(readNow)syncNow(false);syncTimer=setInterval(()=>syncNow(false),30000)}
-function disconnectSync(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem("kidsClockSyncCode");syncCode=null;if(syncTimer)clearInterval(syncTimer);syncUI()}
-async function initSync(){
- try{
-  if(!window.supabase)return;
-  supabaseClient=window.supabase.createClient(SYNC_URL,SYNC_KEY);
-  syncCode=localStorage.getItem("kidsClockSyncCode")||"";
-  if(syncCode&&validSyncCode(syncCode)){syncUI();startSync()}else{syncCode=null;syncUI()}
- }catch(e){console.warn("sync init",e)}
+function deleteEvent(id){const e=App.state.events.find(x=>String(x.id)===String(id));if(!e)return;if(e.seriesId&&e.repeat!=="none"){if(confirm("繰り返し予定です。今日の予定だけ削除しますか？")){App.state.events=App.state.events.filter(x=>x.id!==e.id);markChanged();render();}return;}App.state.events=App.state.events.filter(x=>x.id!==e.id);markChanged();render();}
+
+/* ---------- アラーム ---------- */
+function suppressImmediateAlarm(id,start,end){const n=nowMinutes(),d=todayKey();if(start&&Math.abs(n-minutes(start))<1.5)App.firedAlarms.add(d+"-"+id+"-start");if(end&&Math.abs(n-minutes(end))<1.5)App.firedAlarms.add(d+"-"+id+"-end");}
+async function unlockAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;if(!App.audio)App.audio=new C();if(App.audio.state==="suspended")await App.audio.resume();return App.audio.state==="running";}catch(e){return false;}}
+async function playAlarm(){if(!await unlockAudio())return false;try{const notes=[[523.25,.42],[659.25,.42],[783.99,.48],[659.25,.42],[523.25,2.10]],gap=.035,start=App.audio.currentTime;let t=start;for(const [freq,dur] of notes){const o=App.audio.createOscillator(),g=App.audio.createGain();o.type="sine";o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.20,t+.035);g.gain.setValueAtTime(.20,t+Math.max(.04,dur-.14));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(App.audio.destination);o.start(t);o.stop(t+dur);t+=dur+gap;}return true;}catch(e){return false;}}
+// iOS/Safari requires audio to be unlocked by a user gesture before a later scheduled alarm can play.
+function armAudioOnUserGesture(){unlockAudio();}
+document.addEventListener("pointerdown",armAudioOnUserGesture,{passive:true});
+document.addEventListener("touchstart",armAudioOnUserGesture,{passive:true});
+document.addEventListener("keydown",armAudioOnUserGesture,{passive:true});
+async function triggerAlarm(key){
+  if(App.firedAlarms.has(key)||App.alarmPlaying.has(key))return;
+  App.alarmPlaying.add(key);
+  try{
+    const ok=await playAlarm();
+    if(ok)App.firedAlarms.add(key);
+  }finally{
+    App.alarmPlaying.delete(key);
+  }
 }
-const _saveForSync=save;
-save=function(){_saveForSync();if(syncCode)syncNow(true)};
+function checkAlarms(){
+  const n=nowMinutes(),d=todayKey();
+  for(const e of todayEvents()){
+    const s=minutes(e.start),end=minutes(e.end);
+    if(e.alarmStart!==false&&Math.abs(n-s)<1.2)triggerAlarm(d+"-"+e.id+"-start");
+    if(e.alarmEnd===true&&Math.abs(n-end)<1.2)triggerAlarm(d+"-"+e.id+"-end");
+  }
+}
+
+/* ---------- 共有 ---------- */
+function validSyncCode(code){return /^\d{6}$/.test(String(code||"").trim());}
+function syncStatus(text){const el=document.getElementById("syncStatus");if(el)el.textContent=text;}
+function syncData(){const data={...App.state};delete data.view;return data;}
+async function syncPush(){if(!App.syncCode||!App.syncClient||App.syncBusy)return;App.syncBusy=true;const pushedVersion=App.changeVersion;try{cleanupOldEvents();const {error}=await App.syncClient.rpc("update_schedule_share",{p_code:App.syncCode,p_data:syncData()});if(error)throw error;if(App.changeVersion===pushedVersion)App.localDirty=false;syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync push",e);}finally{App.syncBusy=false;if(App.localDirty&&App.syncCode)syncPush();}}
+function isUserEditing(){const active=document.activeElement;if(!active)return false;return !!(active.matches("input,textarea,select")||active.closest(".modalBack")||active.closest(".hifiCandidateList"));}
+async function syncPull(force=false){if(!App.syncCode||!App.syncClient||App.syncBusy)return;if(!force&&(App.localDirty||isUserEditing()))return;App.syncBusy=true;try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:App.syncCode});if(error)throw error;if(data&&Array.isArray(data.events)){const incoming=JSON.stringify(data.events),current=JSON.stringify(App.state.events);if(incoming!==current){App.state={...App.state,...data,view:App.view};cleanupOldEvents();persist();if(App.view==="child"||!isUserEditing())render();}}syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync pull",e);syncStatus("同期できませんでした");}finally{App.syncBusy=false;}}
+async function createShare(){if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}const code=String(Math.floor(100000+Math.random()*900000));try{const {data,error}=await App.syncClient.rpc("create_schedule_share",{p_code:code,p_data:syncData()});if(error)throw error;App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);App.localDirty=false;setView("parent");startSync(false);syncStatus("共有帳を作りました");}catch(e){console.error(e);alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");}}
+async function joinShare(){const code=(document.getElementById("syncCodeInput")?.value||"").trim();if(!validSyncCode(code)){alert("6けたの数字を入力してね");return;}if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:code});if(error)throw error;if(!data){alert("その共有コードは見つからないよ");return;}App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);if(Array.isArray(data.events)){App.state={...App.state,...data,view:App.view};persist();}startSync(false);render();syncStatus("接続しました");}catch(e){console.error(e);alert("接続できませんでした。");}}
+function startSync(readNow=true){if(App.syncTimer)clearInterval(App.syncTimer);if(readNow)syncPull(true);App.syncTimer=setInterval(()=>syncPull(false),CONFIG.refreshMs);}
+function disconnectShare(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem(CONFIG.syncStorageKey);App.syncCode=null;App.localDirty=false;if(App.syncTimer)clearInterval(App.syncTimer);App.syncTimer=null;render();}
+async function initSync(){try{if(!window.supabase)return;App.syncClient=window.supabase.createClient(CONFIG.syncUrl,CONFIG.syncKey);if(validSyncCode(App.syncCode))startSync();else App.syncCode=null;}catch(e){console.warn("sync init",e);}}
+
+/* ---------- 画面操作 ---------- */
+function render(){if(App.view==="child")renderChild();else renderParent();}
+function renderParent(){document.getElementById("root").innerHTML=parentHtml();}
+function renderParentScheduleOnly(){const box=document.getElementById("parentSchedule");if(!box)return;const events=selectedEvents();if(App.timeline)box.innerHTML=timelineHtml(events);else box.innerHTML=`<div class="list">${events.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}</span><span class="spacer">${duration(e.start,e.end)} ${e.repeat!=="none"?"🔄":""}</span>${e.done?`<span class="check">✔️おわった！</span>`:""}<button class="edit" data-action="edit-event" data-id="${e.id}">時間変更</button><button class="del" data-action="delete-event" data-id="${e.id}">削除</button></div>`).join("")}</div>`;}
+
+document.addEventListener("click",async event=>{
+  // Any normal app interaction is also a user gesture: keep Web Audio unlocked for scheduled alarms.
+  unlockAudio();
+  const target=event.target.closest("[data-action]");if(!target)return;const action=target.dataset.action;
+  if(action==="view-parent")return setView("parent");if(action==="view-child")return setView("child");if(action==="toggle-done")return toggleDone(target.dataset.id);if(action==="today"){
+    App.selectedDate=todayKey();
+    App.timeline=false;
+    if(ensureDateMaterialized(App.selectedDate))persist();
+    return render();
+  }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action==="test-audio"){const ok=await playAlarm();const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncPush();if(action==="disconnect-share")return disconnectShare();});
+
+document.addEventListener("change",event=>{
+  const t=event.target;
+  if(t.id==="selectedDate"||t.id==="selectedDateBottom"){setSelectedDate(t.value);return;}
+  if(t.id==="modalRepeat"){document.getElementById("daysBox").style.display=t.value==="custom"?"flex":"none";return;}
+  if(t.dataset.hifiIndex!==undefined){const i=Number(t.dataset.hifiIndex),field=t.dataset.hifiField;if(!App.hifiCandidates[i])return;App.hifiCandidates[i][field]=field==="selected"?t.checked:t.value;return;}
+});
+
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Enter")return;if(event.target.id==="addStart"){event.preventDefault();document.getElementById("addEnd")?.focus();}else if(event.target.id==="addEnd"){event.preventDefault();document.getElementById("addName")?.focus();}else if(event.target.id==="addName"){event.preventDefault();event.target.blur();}else if(event.target.id==="modalStart"){event.preventDefault();document.getElementById("modalEnd")?.focus();}else if(event.target.id==="modalEnd"){event.preventDefault();document.getElementById("modalName")?.focus();}else if(event.target.id==="modalName"){event.preventDefault();event.target.blur();}}
+);
+
+/* ---------- 起動・30秒処理 ---------- */
+materializeToday();
+cleanupOldEvents();
+persist();
+render();
 window.addEventListener("load",initSync);
+setInterval(()=>{materializeToday();checkAlarms();if(App.view==="child")render();},CONFIG.refreshMs);
 </script>
-</body></html>
+</body>
+</html>
