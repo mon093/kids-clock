@@ -15,6 +15,18 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.header{height:62px;background:#fff;border-bottom:1px solid var(--grid);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:10}.logo{font-size:21px;font-weight:900}.switch{display:flex;gap:6px}.switch button{padding:8px 14px;border:0;border-radius:12px;background:#eef1f6;color:var(--ink);font-weight:800}.switch .on{background:var(--ink);color:#fff}
 .child{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(330px,42%) 1fr;overflow:hidden}.now{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;background:linear-gradient(180deg,#fcfdff,#f1f4fa);border-right:1px solid var(--grid)}.kicker{font-size:16px;font-weight:900;color:#6475c9}.nowName{font-size:40px;line-height:1.15;font-weight:950;margin-top:8px}.nowHint{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}.next{margin-top:14px;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:12px 24px;min-width:min(360px,90%);box-shadow:0 8px 22px #2430470d}.next small{display:block;color:var(--muted);font-weight:900}.next strong{font-size:24px;display:block;margin-top:2px}.primary{background:#5b70dc;color:#fff;border:0;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer,.item .spacer{margin-left:auto}.pastDone,.doneBtn{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap}.event.finished{opacity:.72}.event .doneCheck{min-width:28px;width:28px;padding:4px;font-size:18px;color:#3a8b61}.check{font-weight:950;color:#3a8b61;white-space:nowrap}.timelineArea{overflow:auto;padding:26px 18px 30px;background:#fafbfe}.timeline{position:relative;width:min(100%,620px);margin:0 auto}.hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}.time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
 .parent{max-width:1050px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--grid);border-radius:18px;padding:18px;margin-bottom:14px}.card h2{font-size:19px;margin:0 0 8px}.muted{font-size:13px;color:var(--muted);line-height:1.5}.dateSelectedTitle{font-size:18px;font-weight:900;margin:3px 0 8px}.dateNav,.viewModeRow,.syncRow{display:flex;gap:7px;flex-wrap:wrap}.dateNav select,.dateNav button,.viewModeRow button,.lowerDateNav button{padding:9px 12px;border:0;border-radius:10px;font-weight:900}.lowerDateNav{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.lowerDateNav button{background:#eef1ff;color:#465cc0}.lowerDateNav .active{background:#5b70dc;color:#fff}.lowerDateNav select{padding:9px 12px;border:1px solid var(--grid);border-radius:10px;font-weight:900;background:#fff;min-width:190px}.dateNav select{border:1px solid var(--grid);background:#fff;min-width:190px}.dateTodayBtn,.active{background:#5b70dc;color:#fff}.edit{background:#eef1ff;color:#465cc0;border:0;border-radius:10px;padding:9px 12px;font-weight:900}.dateNotice{margin-top:9px;padding:9px 11px;background:#fff7e7;border:1px solid #f0dfb8;border-radius:10px;font-weight:800}.viewModeRow{margin-top:10px}.syncPanel{margin-top:12px}.syncRow input{flex:1;min-width:150px;padding:9px 10px;border:1px solid var(--grid);border-radius:10px}.syncCode{font-weight:950;font-size:20px;letter-spacing:2px}.syncStatus{font-size:12px;color:#667085;margin-top:7px}.hifiPaste{display:block;width:100%;min-height:140px;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;width:100%;box-sizing:border-box}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{min-width:0;width:100%}.addRow input,.addRow select{padding:10px;border:1px solid var(--grid);border-radius:10px;background:#fff}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.list{display:grid;gap:7px}.item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fafbfe;border:1px solid var(--grid);border-radius:11px}.item button{border:0;border-radius:8px;padding:7px 9px;font-weight:900}.del{background:#fff0f0;color:#c44}.timelineSimple{position:relative;max-width:700px;margin:10px auto}.timelineSimpleHour{height:42px;border-top:1px solid var(--grid);position:relative}.timelineSimpleTime{position:absolute;left:0;top:-9px;width:48px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.timelineSimpleEvents{position:absolute;left:62px;right:0;top:0}.timelineSimpleEvent{position:absolute;left:0;right:0;border-radius:11px;padding:7px 9px;overflow:hidden;font-weight:900;border:1px solid #fff}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}.alarmBox{margin-top:12px;padding:10px 12px;border:1px solid var(--grid);border-radius:12px;background:#fafbfe;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.alarmBox label{font-weight:800}.originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.secondaryCancel{background:#eef1f6;color:#667085}.saveMain{min-width:120px;font-size:17px;font-weight:950}
+
+
+/* ===== Responsive layout ===== */
+/* These rules intentionally override the base styles above for narrower screens. */
+/* Keep the base styles and responsive overrides separate so desktop and iPad behavior are easy to find. */
+/* iPad / narrow screens: keep the clock inside its column. */
+@media (max-width: 900px){
+  .clockSvg{
+    width:min(360px,82vw,100%);
+    max-width:100%;
+  }
+}
 @media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event{gap:5px;padding:6px 7px}}
 @media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px minmax(0,1fr)}}
 @media(max-width:650px){.child{grid-template-columns:1fr!important;height:auto;overflow:visible}.now{min-height:auto;border-right:0}.timelineArea{height:600px;overflow:auto;border-top:1px solid var(--grid)}.timeline{width:100%;min-width:0}.nowName{font-size:34px}}
@@ -262,6 +274,7 @@ function durationArcSvg(cx,cy,r,deg,width,fill){
 }
 
 function renderChild(){
+  /* Child view: current/next activity, visual clock, and daily schedule. */
   const timelineScrollTop=document.querySelector(".timelineArea")?.scrollTop||0;
   const n=nowMinutes(),current=currentEvent(),next=nextEvent(),all=todayEvents(),from=CONFIG.dayStart,step=CONFIG.timelineStep,H=CONFIG.timelineHeight;
   const previous=[...all].filter(e=>minutes(e.end)<=n&&!e.done).sort((a,b)=>minutes(b.end)-minutes(a.end))[0];
@@ -312,6 +325,7 @@ function focusHifiPaste(){const el=document.getElementById("hifiPaste");if(el){e
 
 /* ---------- 大人画面 ---------- */
 function parentHtml(){
+  /* Parent view: header/navigation, clock, date controls, timeline, and schedule editor. */
   const selected=App.selectedDate,events=selectedEvents(),opts=dateOptions().map(o=>`<option value="${o.key}" ${o.key===selected?"selected":""}>${o.label}${o.offset===0?"　今日":""}</option>`).join("");
   const list=events.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}</span><span class="spacer">${duration(e.start,e.end)} ${e.repeat!=="none"?"🔄":""}</span>${e.done?`<span class="check">✔️おわった！</span>`:""}<button class="edit" data-action="edit-event" data-id="${e.id}">時間変更</button><button class="del" data-action="delete-event" data-id="${e.id}">削除</button></div>`).join("");
   return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button data-action="view-child">こども</button><button class="on">おとな</button></div></header><main class="parent"><section class="card"><h2>📅 表示する日</h2><div class="dateSelectedTitle">${dateLabel(selected)}</div><div class="dateNav"><select id="selectedDate">${opts}</select><button class="dateTodayBtn" data-action="today">今日に戻る</button></div>${selectedDateNotice()}<div class="viewModeRow"><button type="button" class="${App.timeline?"edit":"active"}" data-action="list-view">📋 一覧で見る</button><button type="button" class="${App.timeline?"active":"edit"}" data-action="timeline-view">📊 縦軸で見る</button></div></section>
@@ -326,7 +340,9 @@ function timelineHtml(events){
   const blocks=events.map(e=>{const top=(minutes(e.start)-from)/step*H,h=(minutes(e.end)-minutes(e.start))/step*H;return `<div class="timelineSimpleEvent" style="top:${top}px;height:${Math.max(36,h-4)}px;background:${PALETTE[e.type]||PALETTE.other}">${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}　${e.start}〜${e.end}</div>`;}).join("");
   return `<div class="timelineSimple" style="height:${((to-from)/step+1)*H}px">${hours}<div class="timelineSimpleEvents">${blocks}</div></div>`;
 }
-function modalHtml(){return `<div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid"><input id="modalStart" type="text" inputmode="numeric" placeholder="9:05"><input id="modalEnd" type="text" inputmode="numeric" placeholder="9:35"><select id="modalType"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select><input id="modalName" placeholder="予定の名前"><select id="modalRepeat"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select></div><div id="daysBox" class="days">${["日","月","火","水","木","金","土"].map((d,i)=>`<label><input type="checkbox" value="${i}">${d}</label>`).join("")}</div><div class="alarmBox"><b>🔔 アラーム</b><label><input id="alarmStart" type="checkbox" checked> 開始時に鳴らす</label><label><input id="alarmEnd" type="checkbox"> 終了時に鳴らす</label></div><div id="repeatEditBox"></div><div class="modalActions"><button class="secondaryCancel" data-action="close-modal">キャンセル</button><button class="primary saveMain" data-action="save-event">保存</button></div></div></div>`;}
+function modalHtml(){
+  /* Event editor modal: time/details, recurrence, alarms, and save/delete actions. *//* Modal markup */
+return `<div id="modalBack" class="modalBack"><div class="modal"><h2 id="modalTitle">予定を追加</h2><div class="modalGrid"><input id="modalStart" type="text" inputmode="numeric" placeholder="9:05"><input id="modalEnd" type="text" inputmode="numeric" placeholder="9:35"><select id="modalType"><option value="study">📚 おべんきょう</option><option value="game">🎮 ゲーム</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select><input id="modalName" placeholder="予定の名前"><select id="modalRepeat"><option value="none">繰り返さない</option><option value="daily">毎日</option><option value="weekdays">月〜金</option><option value="custom">曜日を選ぶ</option></select></div><div id="daysBox" class="days">${["日","月","火","水","木","金","土"].map((d,i)=>`<label><input type="checkbox" value="${i}">${d}</label>`).join("")}</div><div class="alarmBox"><b>🔔 アラーム</b><label><input id="alarmStart" type="checkbox" checked> 開始時に鳴らす</label><label><input id="alarmEnd" type="checkbox"> 終了時に鳴らす</label></div><div id="repeatEditBox"></div><div class="modalActions"><button class="secondaryCancel" data-action="close-modal">キャンセル</button><button class="primary saveMain" data-action="save-event">保存</button></div></div></div>`;}
 
 /* ---------- 予定操作 ---------- */
 function setView(view){App.view=view==="parent"?"parent":"child";App.state.view=App.view;persist();render();}
@@ -382,8 +398,9 @@ function replaceEvent(id,obj){
 
 function disableRecurringSeries(old,obj){
   const seriesId=old.seriesId;
+  const currentId=old.id;
   if(!seriesId)return;
-  App.state.events=App.state.events.filter(x=>x.seriesId!==seriesId||x.id===old.id);
+  App.state.events=App.state.events.filter(x=>x.seriesId!==seriesId||x.id===currentId);
   App.state.recurringTemplates=(App.state.recurringTemplates||[]).filter(x=>x.seriesId!==seriesId);
   App.state.recurringExceptions=(App.state.recurringExceptions||[]).filter(x=>x.seriesId!==seriesId);
   obj.seriesId=undefined;
@@ -458,6 +475,17 @@ function saveEvent(){
   ensureDateMaterialized(App.selectedDate);
   markChanged();closeModal(true);render();checkAlarms();
 }
+
+
+// Remove every materialized event and stored rule belonging to one recurring series.
+// Keep all recurrence decision logic in the caller; this helper only performs cleanup.
+function removeRecurringSeries(seriesId){
+  if(!seriesId)return;
+  App.state.events=App.state.events.filter(x=>x.seriesId!==seriesId);
+  App.state.recurringTemplates=(App.state.recurringTemplates||[]).filter(x=>x.seriesId!==seriesId);
+  App.state.recurringExceptions=(App.state.recurringExceptions||[]).filter(x=>x.seriesId!==seriesId);
+}
+
 function deleteEvent(id){
   const e=App.state.events.find(x=>String(x.id)===String(id));
   if(!e)return;
@@ -466,9 +494,7 @@ function deleteEvent(id){
     const all=confirm("「OK」→繰り返し予定を全部削除\n「キャンセル」→この日の予定だけ削除");
     if(all){
       const seriesId=e.seriesId;
-      App.state.events=App.state.events.filter(x=>x.seriesId!==seriesId);
-      App.state.recurringTemplates=(App.state.recurringTemplates||[]).filter(x=>x.seriesId!==seriesId);
-      App.state.recurringExceptions=(App.state.recurringExceptions||[]).filter(x=>x.seriesId!==seriesId);
+      removeRecurringSeries(seriesId);
       markChanged();render();
     }else{
       addRecurringException(e.seriesId,e.dateKey||App.selectedDate);
@@ -563,7 +589,6 @@ cleanupOldEvents();
 persist();
 render();
 window.addEventListener("load",initSync);
-setInterval(()=>{materializeToday();checkAlarms();if(App.view==="child")render();},CONFIG.refreshMs);
-</script>
+setInterval(()=>{materializeToday();checkAlarms();if(App.view==="child")render();},CONFIG.refreshMs);</script>
 </body>
 </html>
