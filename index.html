@@ -9,19 +9,19 @@
 <style>
 
 
-:root{--bg:#f6f7fb;--paper:#fff;--ink:#243047;--muted:#7a8497;--grid:#e2e6ee;--red:#ef5350;--study:#d9f0ff;--game:#ffe7a8;--hifi:#e7dcff;--bath:#d8f3e5;--meal:#ffe0d5;--sleep:#dce4ff;--other:#e9edf2}
+
+
+:root{--bg:#f6f7fb;--ink:#243047;--muted:#7a8497;--grid:#e2e6ee;--red:#ef5350;}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.header{height:62px;background:#fff;border-bottom:1px solid var(--grid);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:10}.logo{font-size:21px;font-weight:900}.switch{display:flex;gap:6px}.switch button{padding:8px 14px;border:0;border-radius:12px;background:#eef1f6;color:var(--ink);font-weight:800}.switch .on{background:var(--ink);color:#fff}
-.child{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(330px,42%) 1fr;overflow:hidden}.now{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;background:linear-gradient(180deg,#fcfdff,#f1f4fa);border-right:1px solid var(--grid)}.kicker{font-size:16px;font-weight:900;color:#6475c9}.nowName{font-size:40px;line-height:1.15;font-weight:950;margin-top:8px}.nowHint{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}.clock{width:min(260px,50vh);height:min(260px,50vh);margin:18px 0;position:relative;border-radius:50%;background:#fff;border:7px solid #e1e5ee;box-shadow:0 10px 28px #24304718}.clockLegend{font-size:13px;font-weight:800;color:var(--muted);margin-top:-8px}.remaining{font-size:20px;font-weight:950;margin-top:4px}.next{margin-top:14px;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:12px 24px;min-width:min(360px,90%);box-shadow:0 8px 22px #2430470d}.next small{display:block;color:var(--muted);font-weight:900}.next strong{font-size:24px;display:block;margin-top:2px}.primary{background:#5b70dc;color:#fff;border:0;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer,.item .spacer{margin-left:auto}.pastDone,.doneBtn{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap}.event.finished{opacity:.72}.event .doneCheck{min-width:28px;width:28px;padding:4px;font-size:18px;color:#3a8b61}.check{font-weight:950;color:#3a8b61;white-space:nowrap}.timelineArea{overflow:auto;padding:26px 18px 30px;background:#fafbfe}.timeline{position:relative;width:min(100%,620px);margin:0 auto}.hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}.time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
+.child{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(330px,42%) 1fr;overflow:hidden}.now{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;background:linear-gradient(180deg,#fcfdff,#f1f4fa);border-right:1px solid var(--grid)}.kicker{font-size:16px;font-weight:900;color:#6475c9}.nowName{font-size:40px;line-height:1.15;font-weight:950;margin-top:8px}.nowHint{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}.next{margin-top:14px;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:12px 24px;min-width:min(360px,90%);box-shadow:0 8px 22px #2430470d}.next small{display:block;color:var(--muted);font-weight:900}.next strong{font-size:24px;display:block;margin-top:2px}.primary{background:#5b70dc;color:#fff;border:0;border-radius:11px;padding:11px 15px;font-weight:900;margin-top:8px}.past{width:min(420px,92%);margin:10px auto 0;padding:10px 14px;border-radius:14px;background:#fff4e8;border:1px solid #f0d6b8;display:flex;align-items:center;gap:8px}.past .pname{font-weight:950}.past .spacer,.item .spacer{margin-left:auto}.pastDone,.doneBtn{border:0;border-radius:9px;padding:5px 8px;font-weight:900;background:#fff;box-shadow:0 1px 5px #24304718;white-space:nowrap}.event.finished{opacity:.72}.event .doneCheck{min-width:28px;width:28px;padding:4px;font-size:18px;color:#3a8b61}.check{font-weight:950;color:#3a8b61;white-space:nowrap}.timelineArea{overflow:auto;padding:26px 18px 30px;background:#fafbfe}.timeline{position:relative;width:min(100%,620px);margin:0 auto}.hour{height:42px;border-top:1px solid var(--grid);position:relative}.hour:last-child{border-bottom:1px solid var(--grid)}.time{position:absolute;left:0;top:-10px;width:38px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.eventLayer{position:absolute;left:58px;right:3px;top:0}.event{position:absolute;left:0;right:0;border-radius:13px;padding:7px 9px;display:flex;align-items:center;gap:6px;border:1px solid #fff;box-shadow:0 5px 14px #24304712;overflow:hidden;min-width:0}.event .ico{font-size:20px;flex:0 0 auto}.event .nm{font-size:15px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.event .when{margin-left:4px;font-size:11px;font-weight:900;opacity:.58;white-space:nowrap;flex:0 0 auto}.nowLine{position:absolute;left:68px;right:0;height:3px;background:var(--red);border-radius:5px;z-index:6;box-shadow:0 0 0 2px #fff8}.nowDot{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--red)}
 .parent{max-width:1050px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--grid);border-radius:18px;padding:18px;margin-bottom:14px}.card h2{font-size:19px;margin:0 0 8px}.muted{font-size:13px;color:var(--muted);line-height:1.5}.dateSelectedTitle{font-size:18px;font-weight:900;margin:3px 0 8px}.dateNav,.viewModeRow,.syncRow{display:flex;gap:7px;flex-wrap:wrap}.dateNav select,.dateNav button,.viewModeRow button,.lowerDateNav button{padding:9px 12px;border:0;border-radius:10px;font-weight:900}.lowerDateNav{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.lowerDateNav button{background:#eef1ff;color:#465cc0}.lowerDateNav .active{background:#5b70dc;color:#fff}.lowerDateNav select{padding:9px 12px;border:1px solid var(--grid);border-radius:10px;font-weight:900;background:#fff;min-width:190px}.dateNav select{border:1px solid var(--grid);background:#fff;min-width:190px}.dateTodayBtn,.active{background:#5b70dc;color:#fff}.edit{background:#eef1ff;color:#465cc0;border:0;border-radius:10px;padding:9px 12px;font-weight:900}.dateNotice{margin-top:9px;padding:9px 11px;background:#fff7e7;border:1px solid #f0dfb8;border-radius:10px;font-weight:800}.viewModeRow{margin-top:10px}.syncPanel{margin-top:12px}.syncRow input{flex:1;min-width:150px;padding:9px 10px;border:1px solid var(--grid);border-radius:10px}.syncCode{font-weight:950;font-size:20px;letter-spacing:2px}.syncStatus{font-size:12px;color:#667085;margin-top:7px}.hifiPaste{display:block;width:100%;min-height:140px;margin-top:10px;padding:10px;border:1px solid var(--grid);border-radius:12px;background:#fff;resize:vertical}.hifiCandidateList{margin-top:10px}.hifiCandidate{display:grid;grid-template-columns:28px 78px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}.hifiCandidate input{min-width:0;width:100%;box-sizing:border-box}.hifiTime,.hifiTitle{padding:7px;border:1px solid var(--grid);border-radius:8px;background:#fff}.addRows{display:grid;gap:9px}.addRow{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.5fr;gap:8px}.addRow>*{min-width:0;width:100%}.addRow input,.addRow select{padding:10px;border:1px solid var(--grid);border-radius:10px;background:#fff}.addRowButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.list{display:grid;gap:7px}.item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#fafbfe;border:1px solid var(--grid);border-radius:11px}.item button{border:0;border-radius:8px;padding:7px 9px;font-weight:900}.del{background:#fff0f0;color:#c44}.timelineSimple{position:relative;max-width:700px;margin:10px auto}.timelineSimpleHour{height:42px;border-top:1px solid var(--grid);position:relative}.timelineSimpleTime{position:absolute;left:0;top:-9px;width:48px;text-align:right;color:#7b8495;font-size:12px;font-weight:800}.timelineSimpleEvents{position:absolute;left:62px;right:0;top:0}.timelineSimpleEvent{position:absolute;left:0;right:0;border-radius:11px;padding:7px 9px;overflow:hidden;font-weight:900;border:1px solid #fff}.modalBack{position:fixed;inset:0;background:#24304755;display:none;align-items:center;justify-content:center;z-index:30}.modal{width:min(560px,92vw);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #24304733}.modalGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modalGrid input,.modalGrid select{padding:11px;border:1px solid var(--grid);border-radius:10px}.days{display:none;gap:5px;flex-wrap:wrap;margin-top:8px}.days label{background:#f1f3f7;border-radius:9px;padding:6px 8px;font-weight:800}.alarmBox{margin-top:12px;padding:10px 12px;border:1px solid var(--grid);border-radius:12px;background:#fafbfe;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.alarmBox label{font-weight:800}.originalTime{padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f6fb;font-size:15px}.originalTime b{font-size:18px}.modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.modalActions button{border:0;border-radius:10px;padding:10px 14px;font-weight:900}.secondaryCancel{background:#eef1f6;color:#667085}.saveMain{min-width:120px;font-size:17px;font-weight:950}
 @media(max-width:900px){.child{grid-template-columns:minmax(285px,38%) 1fr}.timelineArea{padding-left:10px;padding-right:10px}.eventLayer{left:54px}.time{width:36px;font-size:11px}.event .nm{font-size:14px}.event{gap:5px;padding:6px 7px}}
 @media(max-width:700px){.addRow{grid-template-columns:1fr 1fr}.addRow select,.addRow input:last-child{grid-column:1/-1}.addRowButtons{grid-template-columns:1fr}.hifiCandidate{grid-template-columns:28px 70px minmax(0,1fr)}}
 @media(max-width:650px){.child{grid-template-columns:1fr!important;height:auto;overflow:visible}.now{min-height:auto;border-right:0}.timelineArea{height:600px;overflow:auto;border-top:1px solid var(--grid)}.timeline{width:100%;min-width:0}.nowName{font-size:34px}}
 
 .clockWrap{width:100%;display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
-.clockSvg{display:block;width:min(360px,82vw);height:auto;max-width:none;flex:0 0 auto;overflow:visible}
-.clockWrap .clockLegend{display:none}
-
-.clockSvg .remainingPrefix{font-size:17px !important;font-weight:850;fill:#7d899d}.clockSvg .remainingText{font-size:44px !important;font-weight:950;fill:#34415a}.clockSvg .timeUnit{font-size:19px !important;font-weight:800;fill:#7d899d}.clockSvg .clockUntilInside{font-size:18px !important;font-weight:850;fill:#6f7d91}
+.clockSvg{display:block;width:min(360px,82vw,100%);height:auto;max-width:100%;flex:0 1 auto;overflow:visible}
+.clockSvg .remainingText{font-size:44px !important;font-weight:950;fill:#34415a}.clockSvg .timeUnit{font-size:19px !important;font-weight:800;fill:#7d899d}.clockSvg .clockUntilInside{font-size:18px !important;font-weight:850;fill:#6f7d91}
 .clockSvg .hourLabel{font-size:18px !important;font-weight:900;fill:#8ed7f5 !important}.clockSvg .minuteLabel{font-size:17px !important;font-weight:900;fill:#6f9fc0}
 
 
@@ -31,6 +31,7 @@
 <div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+
 /* =========================================================
    きょうのよてい / 清書版15
    現行サイトのユーザー向け挙動を仕様として再構成。
@@ -78,19 +79,24 @@ function loadState(){
   try{
     const raw=JSON.parse(localStorage.getItem(CONFIG.storageKey)||"null");
     if(raw&&Array.isArray(raw.events)){
-      const state={...raw,events:raw.events};
-      if(!Array.isArray(state.recurringTemplates))state.recurringTemplates=[];
+      const state=ensureRecurringState({...raw,events:raw.events});
       if(!Array.isArray(state.picked))state.picked=[];
       state.events.forEach(normalizeEvent);
       return state;
     }
   }catch(e){console.warn("state load",e)}
-  return {events:[],view:"child",picked:[],recurringTemplates:[]};
+  return {events:[],view:"child",picked:[],recurringTemplates:[],recurringExceptions:[]};
 }
+function ensureRecurringState(state){
+  if(!Array.isArray(state.recurringTemplates))state.recurringTemplates=[];
+  if(!Array.isArray(state.recurringExceptions))state.recurringExceptions=[];
+  return state;
+}
+
 function normalizeEvent(event){
   if(!event.dateKey)event.dateKey=todayKey();
   if(event.alarmStart===undefined)event.alarmStart=true;
-  if(event.alarmEnd===undefined)event.alarmEnd=true;
+  if(event.alarmEnd===undefined)event.alarmEnd=false;
   if(!Array.isArray(event.days))event.days=[];
   if(!event.repeat)event.repeat="none";
   return event;
@@ -119,16 +125,28 @@ function formatTime(value){
 function nowMinutes(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60;}
 function duration(start,end){const n=minutes(end)-minutes(start);return n<60?n+"ぷん":n%60?Math.floor(n/60)+"じかん"+n%60+"ぷん":Math.floor(n/60)+"じかん";}
 function applies(rule,day){if(rule.repeat==="daily")return true;if(rule.repeat==="weekdays")return day>=1&&day<=5;if(rule.repeat==="custom")return (rule.days||[]).includes(day);return false;}
+function recurringExceptionMatches(item,seriesId,key){
+  return item.seriesId===seriesId&&item.dateKey===key;
+}
+function hasRecurringException(seriesId,key){
+  return (App.state.recurringExceptions||[]).some(x=>recurringExceptionMatches(x,seriesId,key));
+}
+function addRecurringException(seriesId,key){
+  if(!seriesId||!key)return;
+  if(!Array.isArray(App.state.recurringExceptions))App.state.recurringExceptions=[];
+  if(!hasRecurringException(seriesId,key))App.state.recurringExceptions.push({seriesId,dateKey:key});
+}
+function removeRecurringException(seriesId,key){
+  App.state.recurringExceptions=(App.state.recurringExceptions||[])
+    .filter(x=>!recurringExceptionMatches(x,seriesId,key));
+}
 function ensureDateMaterialized(key){
   const day=dateFromKey(key).getDay();
-  let changed=false;
   for(const rule of App.state.recurringTemplates||[]){
-    if(!applies(rule,day))continue;
+    if(!applies(rule,day)||hasRecurringException(rule.seriesId,key))continue;
     if(App.state.events.some(e=>e.seriesId===rule.seriesId&&e.dateKey===key))continue;
     App.state.events.push({...rule,id:Date.now()+Math.random(),dateKey:key,done:false});
-    changed=true;
   }
-  return changed;
 }
 function materializeToday(){ensureDateMaterialized(todayKey());}
 function cleanupOldEvents(){
@@ -137,8 +155,13 @@ function cleanupOldEvents(){
 }
 
 /* ---------- 表示用データ ---------- */
-function todayEvents(){return App.state.events.filter(e=>(e.dateKey||todayKey())===todayKey()).sort((a,b)=>minutes(a.start)-minutes(b.start));}
-function selectedEvents(){return App.state.events.filter(e=>(e.dateKey||todayKey())===App.selectedDate).sort((a,b)=>minutes(a.start)-minutes(b.start));}
+function eventsForDate(key){
+  return App.state.events
+    .filter(e=>(e.dateKey||todayKey())===key)
+    .sort((a,b)=>minutes(a.start)-minutes(b.start));
+}
+function todayEvents(){return eventsForDate(todayKey());}
+function selectedEvents(){return eventsForDate(App.selectedDate);}
 function currentEvent(){const n=nowMinutes();return todayEvents().find(e=>minutes(e.start)<=n&&n<minutes(e.end))||null;}
 function nextEvent(){const n=nowMinutes();return todayEvents().find(e=>minutes(e.start)>n)||null;}
 function escapeHtml(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
@@ -281,7 +304,7 @@ function hifiCandidateHtml(){
 function parseHifiPaste(){const text=document.getElementById("hifiPaste")?.value||"";App.hifiCandidates=parseHifiText(text);const status=document.getElementById("hifiStatus");if(status)status.textContent=App.hifiCandidates.length?`${App.hifiCandidates.length}件見つかりました。時間と内容を確認してね。`:"予定を見つけられませんでした。ハイファイの予定一覧をそのまま貼り付けてね。";const box=document.getElementById("hifiCandidates");if(box)box.innerHTML=hifiCandidateHtml();}
 function addHifiCandidates(){
   const selected=App.hifiCandidates.filter(x=>x.selected&&x.start&&x.end&&x.name),date=App.selectedDate;let added=0,skipped=0;
-  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:true});suppressImmediateAlarm(id,s,e);added++;}
+  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false});suppressImmediateAlarm(id,s,e);added++;}
   const status=document.getElementById("hifiAddStatus");if(!selected.length){if(status)status.textContent="追加する予定にチェックを入れてね。";return;}App.hifiCandidates=[];markChanged();render();
   const newStatus=document.getElementById("hifiStatus");if(newStatus)newStatus.textContent=`${added}件追加しました${skipped?`（${skipped}件は追加しませんでした）`:""}。`;
 }
@@ -326,51 +349,138 @@ function closeModal(force=false){
   document.getElementById("modalBack").style.display="none";
   App.editingId=null;
 }
-function updateRecurringTemplate(obj,old){const seriesId=old?.seriesId||`series-${Date.now()}-${Math.random()}`,rule={seriesId,start:obj.start,end:obj.end,type:obj.type,name:obj.name,repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};const i=(App.state.recurringTemplates||[]).findIndex(r=>r.seriesId===seriesId);if(i>=0)App.state.recurringTemplates[i]=rule;else App.state.recurringTemplates.push(rule);obj.seriesId=seriesId;return obj;}
+function recurringRuleFromEvent(obj,seriesId){
+  return {seriesId,start:obj.start,end:obj.end,type:obj.type,name:obj.name,
+    repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};
+}
+function updateRecurringTemplate(obj,old){
+  const seriesId=old?.seriesId||`series-${Date.now()}-${Math.random()}`;
+  const rule=recurringRuleFromEvent(obj,seriesId);
+  const i=(App.state.recurringTemplates||[]).findIndex(r=>r.seriesId===seriesId);
+  if(i>=0)App.state.recurringTemplates[i]=rule;
+  else App.state.recurringTemplates.push(rule);
+  obj.seriesId=seriesId;
+  return obj;
+}
+function buildEventFromForm(old=null){
+  const rawStart=document.getElementById("modalStart").value.trim(),rawEnd=document.getElementById("modalEnd").value.trim();
+  const start=rawStart?formatTime(rawStart):(old?old.start:"");
+  const end=rawEnd?formatTime(rawEnd):(old?old.end:"");
+  const repeat=document.getElementById("modalRepeat").value;
+  const days=[...document.querySelectorAll("#daysBox input:checked")].map(x=>Number(x.value));
+  if(!start||!end||minutes(end)<=minutes(start)){alert("時間を「9:05」のように入力してね");return null;}
+  if(repeat==="custom"&&!days.length){alert("繰り返す曜日を1つ以上選んでね");return null;}
+  const type=document.getElementById("modalType").value;
+  const name=(document.getElementById("modalName").value||"").trim()||(old?old.name:DEFAULT_NAME[type]);
+  return {start,end,type,name,repeat,days,done:old?!!old.done:false,dateKey:old?.dateKey||App.selectedDate,
+    alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked};
+}
+
+function replaceEvent(id,obj){
+  App.state.events=App.state.events.map(x=>x.id===id?obj:x);
+}
+
+function disableRecurringSeries(old,obj){
+  const seriesId=old.seriesId;
+  if(!seriesId)return;
+  App.state.events=App.state.events.filter(x=>x.seriesId!==seriesId||x.id===old.id);
+  App.state.recurringTemplates=(App.state.recurringTemplates||[]).filter(x=>x.seriesId!==seriesId);
+  App.state.recurringExceptions=(App.state.recurringExceptions||[]).filter(x=>x.seriesId!==seriesId);
+  obj.seriesId=undefined;
+  obj.repeat="none";
+}
+
+function copyEventSchedule(event,source){
+  return {...event,start:source.start,end:source.end,type:source.type,name:source.name,
+    repeat:source.repeat,days:source.days,alarmStart:source.alarmStart,alarmEnd:source.alarmEnd};
+}
+
+function updateRecurringAll(old,obj){
+  const baseDate=old.dateKey||App.selectedDate;
+  const seriesId=old.seriesId;
+  removeRecurringException(seriesId,baseDate);
+  obj=updateRecurringTemplate(obj,old);
+  obj.id=old.id;
+  App.state.events=App.state.events.map(x=>{
+    if(x.id===old.id)return obj;
+    // すでに個別編集された日（例外）は「全部変更」でも上書きしない。
+    if(x.seriesId===seriesId&&x.dateKey>baseDate&&!hasRecurringException(seriesId,x.dateKey)){
+      return copyEventSchedule(x,obj);
+    }
+    return x;
+  });
+}
+function updateRecurringOneDay(old,obj){
+  obj.id=old.id;
+  obj.seriesId=old.seriesId;
+  obj.repeat=old.repeat;
+  obj.days=[...(old.days||[])];
+  addRecurringException(old.seriesId,old.dateKey||App.selectedDate);
+  replaceEvent(old.id,obj);
+}
+
+function updateExistingEvent(old,obj){
+  obj.id=old.id;
+  obj.seriesId=old.seriesId;
+  if(old.repeat&&old.repeat!=="none"&&obj.repeat==="none")return disableRecurringSeries(old,obj);
+  if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,old);
+  replaceEvent(old.id,obj);
+}
+
+function updateRecurringEvent(old,obj){
+  if(obj.repeat==="none"){
+    disableRecurringSeries(old,obj);
+    return;
+  }
+  if(obj.repeat!==old.repeat||JSON.stringify(obj.days)!==JSON.stringify(old.days)){
+    return updateRecurringAll(old,obj);
+  }
+  if(confirm("この繰り返し予定を全部変更しますか？\nキャンセルするとこの日だけ変更します。")){
+    updateRecurringAll(old,obj);
+  }else{
+    updateRecurringOneDay(old,obj);
+  }
+}
+
 function saveEvent(){
   const old=App.editingId?App.state.events.find(e=>String(e.id)===String(App.editingId)):null;
-  const rawStart=document.getElementById("modalStart").value.trim(),rawEnd=document.getElementById("modalEnd").value.trim();
-  const s=rawStart?formatTime(rawStart):(old?old.start:"");
-  const e=rawEnd?formatTime(rawEnd):(old?old.end:"");
-  const repeat=document.getElementById("modalRepeat").value,days=[...document.querySelectorAll("#daysBox input:checked")].map(x=>Number(x.value));
-  if(!s||!e||minutes(e)<=minutes(s)){alert("時間を「9:05」のように入力してね");return;}if(repeat==="custom"&&!days.length){alert("繰り返す曜日を1つ以上選んでね");return;}
-  const type=document.getElementById("modalType").value,name=(document.getElementById("modalName").value||"").trim()||(old?old.name:DEFAULT_NAME[type]);let obj={start:s,end:e,type,name,repeat,days,done:old?!!old.done:false,dateKey:old?.dateKey||App.selectedDate,alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked};
-  if(old){
-    if(old.repeat&&old.repeat!=="none"){
-      const all=confirm("この繰り返し予定を、明日以降もすべて変更しますか？\n\n［OK］明日以降も全部変更\n［キャンセル］今日のこの予定だけ変更");
-      if(all){
-        obj=updateRecurringTemplate(obj,old);
-        obj.id=old.id;
-        const seriesId=obj.seriesId;
-        const baseDate=old.dateKey||App.selectedDate;
-        App.state.events=App.state.events.map(x=>{
-          if(x.id===old.id)return obj;
-          if(x.seriesId===seriesId&&x.dateKey>baseDate){
-            return {...x,start:obj.start,end:obj.end,type:obj.type,name:obj.name,repeat:obj.repeat,days:obj.days,alarmStart:obj.alarmStart,alarmEnd:obj.alarmEnd};
-          }
-          return x;
-        });
-      }else{
-        obj.id=old.id;
-        obj.repeat="none";
-        obj.days=[];
-        obj.seriesId=undefined;
-        App.state.events=App.state.events.map(x=>x.id===old.id?obj:x);
-      }
-    }else{
-      obj.id=old.id;
-      obj.seriesId=old.seriesId;
-      if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,old);
-      App.state.events=App.state.events.map(x=>x.id===old.id?obj:x);
-    }
-  }else{
+  const obj=buildEventFromForm(old);
+  if(!obj)return;
+  if(!old){
     obj.id=Date.now();
-    if(obj.repeat!=="none")obj=updateRecurringTemplate(obj,null);
+    if(obj.repeat!=="none")updateRecurringTemplate(obj,null);
     App.state.events.push(obj);
+  }else if(old.repeat&&old.repeat!=="none"){
+    updateRecurringEvent(old,obj);
+  }else{
+    updateExistingEvent(old,obj);
   }
-  ensureDateMaterialized(App.selectedDate);markChanged();closeModal(true);render();checkAlarms();
+  ensureDateMaterialized(App.selectedDate);
+  markChanged();closeModal(true);render();checkAlarms();
 }
-function deleteEvent(id){const e=App.state.events.find(x=>String(x.id)===String(id));if(!e)return;if(e.seriesId&&e.repeat!=="none"){if(confirm("繰り返し予定です。今日の予定だけ削除しますか？")){App.state.events=App.state.events.filter(x=>x.id!==e.id);markChanged();render();}return;}App.state.events=App.state.events.filter(x=>x.id!==e.id);markChanged();render();}
+function deleteEvent(id){
+  const e=App.state.events.find(x=>String(x.id)===String(id));
+  if(!e)return;
+  if(e.seriesId&&e.repeat!=="none"){
+    if(!confirm("繰り返し予定を削除しますか？"))return;
+    const all=confirm("「OK」→繰り返し予定を全部削除\n「キャンセル」→この日の予定だけ削除");
+    if(all){
+      const seriesId=e.seriesId;
+      App.state.events=App.state.events.filter(x=>x.seriesId!==seriesId);
+      App.state.recurringTemplates=(App.state.recurringTemplates||[]).filter(x=>x.seriesId!==seriesId);
+      App.state.recurringExceptions=(App.state.recurringExceptions||[]).filter(x=>x.seriesId!==seriesId);
+      markChanged();render();
+    }else{
+      addRecurringException(e.seriesId,e.dateKey||App.selectedDate);
+      App.state.events=App.state.events.filter(x=>x.id!==e.id);
+      markChanged();render();
+    }
+    return;
+  }
+  if(!confirm("この予定を削除しますか？"))return;
+  App.state.events=App.state.events.filter(x=>x.id!==e.id);
+  markChanged();render();
+}
 
 /* ---------- アラーム ---------- */
 function suppressImmediateAlarm(id,start,end){const n=nowMinutes(),d=todayKey();if(start&&Math.abs(n-minutes(start))<1.5)App.firedAlarms.add(d+"-"+id+"-start");if(end&&Math.abs(n-minutes(end))<1.5)App.firedAlarms.add(d+"-"+id+"-end");}
@@ -406,7 +516,14 @@ function syncStatus(text){const el=document.getElementById("syncStatus");if(el)e
 function syncData(){const data={...App.state};delete data.view;return data;}
 async function syncPush(){if(!App.syncCode||!App.syncClient||App.syncBusy)return;App.syncBusy=true;const pushedVersion=App.changeVersion;try{cleanupOldEvents();const {error}=await App.syncClient.rpc("update_schedule_share",{p_code:App.syncCode,p_data:syncData()});if(error)throw error;if(App.changeVersion===pushedVersion)App.localDirty=false;syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync push",e);}finally{App.syncBusy=false;if(App.localDirty&&App.syncCode)syncPush();}}
 function isUserEditing(){const active=document.activeElement;if(!active)return false;return !!(active.matches("input,textarea,select")||active.closest(".modalBack")||active.closest(".hifiCandidateList"));}
-async function syncPull(force=false){if(!App.syncCode||!App.syncClient||App.syncBusy)return;if(!force&&(App.localDirty||isUserEditing()))return;App.syncBusy=true;try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:App.syncCode});if(error)throw error;if(data&&Array.isArray(data.events)){const incoming=JSON.stringify(data.events),current=JSON.stringify(App.state.events);if(incoming!==current){App.state={...App.state,...data,view:App.view};cleanupOldEvents();persist();if(App.view==="child"||!isUserEditing())render();}}syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync pull",e);syncStatus("同期できませんでした");}finally{App.syncBusy=false;}}
+async function syncPull(force=false){if(!App.syncCode||!App.syncClient||App.syncBusy)return;if(!force&&(App.localDirty||isUserEditing()))return;App.syncBusy=true;try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:App.syncCode});if(error)throw error;if(data&&Array.isArray(data.events)){
+  const incoming=JSON.stringify({...data,view:undefined}),current=JSON.stringify({...App.state,view:undefined});
+  if(incoming!==current){
+    App.state=ensureRecurringState({...App.state,...data,view:App.view});
+    cleanupOldEvents();persist();ensureDateMaterialized(App.selectedDate);
+    if(App.view==="child"||!isUserEditing())render();
+  }
+}syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync pull",e);syncStatus("同期できませんでした");}finally{App.syncBusy=false;}}
 async function createShare(){if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}const code=String(Math.floor(100000+Math.random()*900000));try{const {data,error}=await App.syncClient.rpc("create_schedule_share",{p_code:code,p_data:syncData()});if(error)throw error;App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);App.localDirty=false;setView("parent");startSync(false);syncStatus("共有帳を作りました");}catch(e){console.error(e);alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");}}
 async function joinShare(){const code=(document.getElementById("syncCodeInput")?.value||"").trim();if(!validSyncCode(code)){alert("6けたの数字を入力してね");return;}if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:code});if(error)throw error;if(!data){alert("その共有コードは見つからないよ");return;}App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);if(Array.isArray(data.events)){App.state={...App.state,...data,view:App.view};persist();}startSync(false);render();syncStatus("接続しました");}catch(e){console.error(e);alert("接続できませんでした。");}}
 function startSync(readNow=true){if(App.syncTimer)clearInterval(App.syncTimer);if(readNow)syncPull(true);App.syncTimer=setInterval(()=>syncPull(false),CONFIG.refreshMs);}
