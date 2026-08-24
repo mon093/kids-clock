@@ -108,7 +108,8 @@ function ensureRecurringState(state){
 function normalizeEvent(event){
   if(!event.dateKey)event.dateKey=todayKey();
   if(event.alarmStart===undefined)event.alarmStart=true;
-  if(event.alarmEnd===undefined)event.alarmEnd=false;
+  if(event.type==="hifi")event.alarmEnd=false;
+  else if(event.alarmEnd===undefined)event.alarmEnd=false;
   if(!Array.isArray(event.days))event.days=[];
   if(!event.repeat)event.repeat="none";
   return event;
