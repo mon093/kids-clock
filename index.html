@@ -45,7 +45,7 @@
 <script>
 
 /* =========================================================
-   きょうのよてい / 清書版15
+   きょうのよてい / 清書版16
    現行サイトのユーザー向け挙動を仕様として再構成。
    予定データは初期投入しない。
    ========================================================= */
@@ -81,7 +81,9 @@ const App={
   changeVersion:0,
   audio:null,
   firedAlarms:new Set(),
-  alarmPlaying:new Set()
+  alarmPlaying:new Set(),
+  lastKnownDate:todayKey(),
+  lastRuntimeAt:Date.now()
 };
 App.view=App.state.view==="parent"?"parent":"child";
 App.syncCode=localStorage.getItem(CONFIG.syncStorageKey)||null;
@@ -584,12 +586,37 @@ document.addEventListener("keydown",event=>{
   if(event.key!=="Enter")return;if(event.target.id==="addStart"){event.preventDefault();document.getElementById("addEnd")?.focus();}else if(event.target.id==="addEnd"){event.preventDefault();document.getElementById("addName")?.focus();}else if(event.target.id==="addName"){event.preventDefault();event.target.blur();}else if(event.target.id==="modalStart"){event.preventDefault();document.getElementById("modalEnd")?.focus();}else if(event.target.id==="modalEnd"){event.preventDefault();document.getElementById("modalName")?.focus();}else if(event.target.id==="modalName"){event.preventDefault();event.target.blur();}}
 );
 
-/* ---------- 起動・30秒処理 ---------- */
+/* ---------- 起動・時間経過／復帰処理 ---------- */
+function refreshRuntime(isResume=false){
+  const now=Date.now(),gap=now-App.lastRuntimeAt,today=todayKey();
+  const dateChanged=today!==App.lastKnownDate;
+  App.lastRuntimeAt=now;
+  if(dateChanged){
+    App.lastKnownDate=today;
+    App.firedAlarms.clear();
+    if(App.view==="child")App.selectedDate=today;
+  }
+  materializeToday();
+  cleanupOldEvents();
+  if(dateChanged||isResume)persist();
+  if(dateChanged||isResume){
+    if(App.view==="child")render();
+  }
+  // A long sleep/background period must never replay an old alarm.
+  // After a normal short wake-up, keep the existing alarm behavior.
+  if(!isResume||gap<=CONFIG.refreshMs*2)checkAlarms();
+}
+
 materializeToday();
 cleanupOldEvents();
 persist();
 render();
 window.addEventListener("load",initSync);
-setInterval(()=>{materializeToday();checkAlarms();if(App.view==="child")render();},CONFIG.refreshMs);</script>
+setInterval(()=>refreshRuntime(false),CONFIG.refreshMs);
+window.addEventListener("focus",()=>refreshRuntime(true));
+window.addEventListener("pageshow",()=>refreshRuntime(true));
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")refreshRuntime(true);
+});</script>
 </body>
 </html>
