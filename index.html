@@ -522,10 +522,12 @@ document.addEventListener("touchstart",armAudioOnUserGesture,{passive:true});
 document.addEventListener("keydown",armAudioOnUserGesture,{passive:true});
 async function triggerAlarm(key){
   if(App.firedAlarms.has(key)||App.alarmPlaying.has(key))return;
+  // 鳴らすことを決めた瞬間に処理済みにする。
+  // 音声再生をawaitしている間に別のcheckAlarmsが走っても、二重再生しない。
+  App.firedAlarms.add(key);
   App.alarmPlaying.add(key);
   try{
-    const ok=await playAlarm();
-    if(ok)App.firedAlarms.add(key);
+    await playAlarm();
   }finally{
     App.alarmPlaying.delete(key);
   }
