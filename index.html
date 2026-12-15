@@ -53,6 +53,8 @@
 const CONFIG={
   storageKey:"kidsClockState",
   syncStorageKey:"kidsClockSyncCode",
+  backupStorageKey:"kidsClockStateBackup",
+  corruptStorageKey:"kidsClockStateCorruptBackup",
   syncUrl:"https://kxahgtbcmxcxvaupyuhf.supabase.co",
   syncKey:"sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y",
   refreshMs:30000,
@@ -66,6 +68,7 @@ const PALETTE={study:"#d9f0ff",game:"#ffe7a8",hifi:"#e7dcff",bath:"#d8f3e5",meal
 const ICON={study:"📚",game:"🎮",hifi:"🧑‍💻",bath:"🛁",meal:"🍚",sleep:"🛏️",other:"⭐"};
 const DEFAULT_NAME={bath:"おふろ",meal:"ごはん",game:"げーむ",study:"おべんきょう",sleep:"ねる",hifi:"ハイファイ",other:"予定"};
 
+let stateLoadFailed=false;
 const App={
   state:loadState(),
   view:"child",
@@ -79,6 +82,8 @@ const App={
   syncBusy:false,
   localDirty:false,
   changeVersion:0,
+  syncRetryCount:0,
+  syncRetryTimer:null,
   audio:null,
   firedAlarms:new Set(),
   alarmPlaying:new Set(),
@@ -90,15 +95,24 @@ App.syncCode=localStorage.getItem(CONFIG.syncStorageKey)||null;
 
 /* ---------- 基本データ ---------- */
 function loadState(){
-  try{
-    const raw=JSON.parse(localStorage.getItem(CONFIG.storageKey)||"null");
-    if(raw&&Array.isArray(raw.events)){
-      const state=ensureRecurringState({...raw,events:raw.events});
-      if(!Array.isArray(state.picked))state.picked=[];
-      state.events.forEach(normalizeEvent);
-      return state;
+  const rawText=localStorage.getItem(CONFIG.storageKey);
+  if(rawText){
+    try{
+      const raw=JSON.parse(rawText);
+      if(raw&&Array.isArray(raw.events)){
+        const state=ensureRecurringState({...raw,events:raw.events});
+        if(!Array.isArray(state.picked))state.picked=[];
+        state.events.forEach(normalizeEvent);
+        return state;
+      }
+      throw new Error("invalid state shape");
+    }catch(e){
+      // 読めなかった元のデータを退避し、空データで上書きしない。
+      stateLoadFailed=true;
+      try{localStorage.setItem(CONFIG.corruptStorageKey,rawText);}catch(_){}
+      console.warn("state load failed; original data preserved",e);
     }
-  }catch(e){console.warn("state load",e)}
+  }
   return {events:[],view:"child",picked:[],recurringTemplates:[],recurringExceptions:[]};
 }
 function ensureRecurringState(state){
@@ -116,8 +130,104 @@ function normalizeEvent(event){
   if(!event.repeat)event.repeat="none";
   return event;
 }
-function persist(){localStorage.setItem(CONFIG.storageKey,JSON.stringify(App.state));}
-function markChanged(){persist();App.changeVersion++;App.localDirty=!!App.syncCode;if(App.syncCode)syncPush();}
+function persist(){
+  if(stateLoadFailed)return false;
+  try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(App.state));return true;}
+  catch(e){console.warn("state save",e);return false;}
+}
+function markChanged(){
+  stateLoadFailed=false;
+  App.state.updatedAt=Date.now();
+  persist();App.changeVersion++;App.localDirty=!!App.syncCode;
+  if(App.syncCode)syncPush();
+}
+function dataCounts(data){
+  return {
+    events:Array.isArray(data?.events)?data.events.length:0,
+    templates:Array.isArray(data?.recurringTemplates)?data.recurringTemplates.length:0,
+    exceptions:Array.isArray(data?.recurringExceptions)?data.recurringExceptions.length:0
+  };
+}
+function isEmptyData(data){const c=dataCounts(data);return c.events===0&&c.templates===0&&c.exceptions===0;}
+function countsText(data){const c=dataCounts(data);return `予定${c.events}件・繰り返し${c.templates}件・例外${c.exceptions}件`;}
+function saveLocalBackup(reason){
+  try{
+    localStorage.setItem(CONFIG.backupStorageKey,JSON.stringify({
+      savedAt:new Date().toISOString(),reason,state:{...App.state}
+    }));
+    return true;
+  }catch(e){console.warn("local backup",e);return false;}
+}
+function backupStatus(text){const el=document.getElementById("backupStatus");if(el)el.textContent=text;}
+function exportBackup(){
+  const payload={app:"kids-clock",backupVersion:1,exportedAt:new Date().toISOString(),state:syncData()};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const stamp=new Date().toISOString().slice(0,16).replace(/[-:T]/g,"");
+  a.href=url;a.download=`kids-clock-backup-${stamp}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  backupStatus(`バックアップを書き出しました（${countsText(App.state)}）。共有コードは含まれていません。`);
+}
+function applyImportedState(imported){
+  const state=ensureRecurringState({...imported,view:App.view});
+  if(!Array.isArray(state.picked))state.picked=[];
+  state.events.forEach(normalizeEvent);
+  App.state=state;
+  stateLoadFailed=false;
+  materializeToday();
+  render();
+  markChanged();
+}
+async function importBackupFile(file){
+  if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const imported=parsed?.state&&Array.isArray(parsed.state.events)?parsed.state:parsed;
+    if(!imported||!Array.isArray(imported.events))throw new Error("invalid backup");
+    const when=parsed?.exportedAt?`\n書き出し日時：${new Date(parsed.exportedAt).toLocaleString("ja-JP")}`:"";
+    const ok=confirm(
+      `バックアップから復元しますか？${when}\n\n`+
+      `いまのデータ：${countsText(App.state)}\n`+
+      `復元するデータ：${countsText(imported)}\n\n`+
+      `復元前のデータは、この端末内に控えとして保存されます。`
+    );
+    if(!ok){backupStatus("復元をやめました。");return;}
+    saveLocalBackup("before-restore");
+    applyImportedState(imported);
+    backupStatus(`復元しました（${countsText(App.state)}）。`);
+  }catch(e){
+    console.warn("backup import",e);
+    alert("このファイルは復元できませんでした。キッズクロックのバックアップJSONを選んでね。");
+  }
+}
+function restoreLocalBackup(){
+  try{
+    const raw=localStorage.getItem(CONFIG.backupStorageKey);
+    if(!raw){alert("この端末内に控えはまだありません。");return;}
+    const backup=JSON.parse(raw);
+    if(!backup?.state||!Array.isArray(backup.state.events))throw new Error("invalid local backup");
+    const ok=confirm(
+      `端末内の控えに戻しますか？\n\n`+
+      `いまのデータ：${countsText(App.state)}\n`+
+      `控えのデータ：${countsText(backup.state)}`+
+      (backup.savedAt?`（${new Date(backup.savedAt).toLocaleString("ja-JP")}に保存）`:"")
+    );
+    if(!ok)return;
+    const current={...App.state};
+    applyImportedState(backup.state);
+    try{
+      localStorage.setItem(CONFIG.backupStorageKey,JSON.stringify({
+        savedAt:new Date().toISOString(),reason:"before-undo-restore",state:current
+      }));
+    }catch(_){}
+    backupStatus(`控えに戻しました（${countsText(App.state)}）。`);
+  }catch(e){
+    console.warn("local backup restore",e);
+    alert("控えを読み取れませんでした。");
+  }
+}
 function todayKey(){return dateKey(new Date());}
 function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function dateFromKey(key){const [y,m,d]=String(key).split("-").map(Number);return new Date(y,m-1,d);}
@@ -333,6 +443,7 @@ function parentHtml(){
   const list=events.map(e=>`<div class="item"><b>${e.start}〜${e.end}</b><span>${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}</span><span class="spacer">${duration(e.start,e.end)} ${e.repeat!=="none"?"🔄":""}</span>${e.done?`<span class="check">✔️おわった！</span>`:""}<button class="edit" data-action="edit-event" data-id="${e.id}">時間変更</button><button class="del" data-action="delete-event" data-id="${e.id}">削除</button></div>`).join("");
   return `<header class="header"><div class="logo">⚙️ 編集用ページ</div><div class="switch"><button data-action="view-child">こども</button><button class="on">おとな</button></div></header><main class="parent"><section class="card"><h2>📅 表示する日</h2><div class="dateSelectedTitle">${dateLabel(selected)}</div><div class="dateNav"><select id="selectedDate">${opts}</select><button class="dateTodayBtn" data-action="today">今日に戻る</button></div>${selectedDateNotice()}<div class="viewModeRow"><button type="button" class="${App.timeline?"edit":"active"}" data-action="list-view">📋 一覧で見る</button><button type="button" class="${App.timeline?"active":"edit"}" data-action="timeline-view">📊 縦軸で見る</button></div></section>
 <section class="card syncPanel"><h2>📱 iPad・iPhoneで予定を共有</h2><div id="syncSetup" style="display:${App.syncCode?"none":""}"><p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p><div class="syncRow"><button class="primary" data-action="create-share">新しい共有帳をつくる</button></div><div class="syncRow" style="margin-top:9px"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"><button class="edit" data-action="join-share">共有コードでつなぐ</button></div><div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div></div><div id="syncConnected" style="display:${App.syncCode?"":"none"}"><div>共有コード：<span class="syncCode">${escapeHtml(App.syncCode||"")}</span></div><div class="syncRow" style="margin-top:7px"><button data-action="sync-now">☁️ 今すぐ同期</button><button class="edit" data-action="disconnect-share">共有を解除</button></div><div class="syncStatus" id="syncStatus">同期中…</div></div></section>
+<section class="card"><h2>💾 バックアップ</h2><p class="muted">予定データをJSONファイルに書き出して保存できます。復元するときは、そのファイルを選んでください。共有コードはファイルに含まれません。</p><div class="syncRow"><button class="primary" data-action="export-backup">⬇️ バックアップを書き出す</button><button class="edit" data-action="restore-local-backup">↩️ 端末内の控えに戻す</button></div><div class="syncRow" style="margin-top:9px"><input id="importBackupFile" type="file" accept=".json,application/json" aria-label="バックアップファイルを選ぶ"></div><div class="syncStatus" id="backupStatus">${stateLoadFailed?"⚠️ 保存データを読み取れなかったため、元のデータを端末内に退避しました。共有同期かバックアップ復元で戻せます。":""}</div></section>
 <section class="card"><h2>☀️ ハイファイ</h2><p class="muted">ハイファイの予定一覧をコピー → 下にそのまま貼り付けてね。画像は使いません。選択中の日付に追加されます。</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" data-action="open-hifi">↗ ハイファイを開く</button><button class="edit" data-action="focus-hifi">📝 貼り付け欄へ</button></div><textarea id="hifiPaste" class="hifiPaste" placeholder="ハイファイからコピーした文字をここに貼り付けてね"></textarea><button class="primary" style="width:100%;margin-top:8px" data-action="parse-hifi">🔎 貼り付けた文字から予定を作る</button><div id="hifiStatus" class="muted" style="margin-top:7px"></div><div id="hifiCandidates">${hifiCandidateHtml()}</div></section>
 <section class="card"><h2>🔔 音</h2><button class="primary" data-action="test-audio">🔊 テスト音を鳴らす</button><span id="audioStatus" class="muted" style="margin-left:8px"></span></section>
 <section class="card"><h2>➕ ${dateLabel(selected)}の予定を追加</h2>${selectedDateNotice()}<div class="addRows"><div class="addRow"><input id="addStart" type="text" inputmode="numeric" enterkeyhint="next" placeholder="開始時間"><input id="addEnd" type="text" inputmode="numeric" enterkeyhint="next" placeholder="終了時間"><select id="addType"><option value="study">📚 おべんきょう</option><option value="game">🎮 げーむ</option><option value="hifi">🧑‍💻 ハイファイ</option><option value="bath">🛁 おふろ</option><option value="meal">🍚 ごはん</option><option value="sleep">🛏️ ねる</option><option value="other">⭐ その他</option></select><input id="addName" placeholder="予定の内容"></div><div class="addRowButtons"><button class="primary" data-action="add-simple">追加</button><button class="edit" data-action="open-detail">詳細追加（繰り返し・アラーム）</button></div></div></section>
@@ -545,18 +656,122 @@ function checkAlarms(){
 function validSyncCode(code){return /^\d{6}$/.test(String(code||"").trim());}
 function syncStatus(text){const el=document.getElementById("syncStatus");if(el)el.textContent=text;}
 function syncData(){const data={...App.state};delete data.view;return data;}
-async function syncPush(){if(!App.syncCode||!App.syncClient||App.syncBusy)return;App.syncBusy=true;const pushedVersion=App.changeVersion;try{cleanupOldEvents();const {error}=await App.syncClient.rpc("update_schedule_share",{p_code:App.syncCode,p_data:syncData()});if(error)throw error;if(App.changeVersion===pushedVersion)App.localDirty=false;syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync push",e);}finally{App.syncBusy=false;if(App.localDirty&&App.syncCode)syncPush();}}
-function isUserEditing(){const active=document.activeElement;if(!active)return false;return !!(active.matches("input,textarea,select")||active.closest(".modalBack")||active.closest(".hifiCandidateList"));}
-async function syncPull(force=false){if(!App.syncCode||!App.syncClient||App.syncBusy)return;if(!force&&(App.localDirty||isUserEditing()))return;App.syncBusy=true;try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:App.syncCode});if(error)throw error;if(data&&Array.isArray(data.events)){
-  const incoming=JSON.stringify({...data,view:undefined}),current=JSON.stringify({...App.state,view:undefined});
-  if(incoming!==current){
-    App.state=ensureRecurringState({...App.state,...data,view:App.view});
-    cleanupOldEvents();persist();ensureDateMaterialized(App.selectedDate);
-    if(App.view==="child"||!isUserEditing())render();
+async function syncPush(){
+  if(!App.syncCode||!App.syncClient||App.syncBusy)return;
+  if(stateLoadFailed){syncStatus("保存データを読み取れなかったため、同期を止めています");return;}
+  App.syncBusy=true;
+  const pushedVersion=App.changeVersion;
+  let succeeded=false;
+  try{
+    cleanupOldEvents();persist();
+    const {error}=await App.syncClient.rpc("update_schedule_share",{p_code:App.syncCode,p_data:syncData()});
+    if(error)throw error;
+    succeeded=true;
+    App.syncRetryCount=0;
+    if(App.changeVersion===pushedVersion)App.localDirty=false;
+    syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){
+    console.warn("sync push",e);
+    syncStatus("同期できませんでした。少し待って再試行します");
+    if(App.localDirty&&App.syncCode&&App.syncRetryCount<5&&!App.syncRetryTimer){
+      const delay=Math.min(60000,5000*Math.pow(2,App.syncRetryCount));
+      App.syncRetryCount++;
+      App.syncRetryTimer=setTimeout(()=>{App.syncRetryTimer=null;syncPush();},delay);
+    }
+  }finally{
+    App.syncBusy=false;
+    // 送信中に新しい変更があった場合だけ、すぐ続けて送る。
+    if(succeeded&&App.localDirty&&App.syncCode)syncPush();
   }
-}syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));}catch(e){console.warn("sync pull",e);syncStatus("同期できませんでした");}finally{App.syncBusy=false;}}
-async function createShare(){if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}const code=String(Math.floor(100000+Math.random()*900000));try{const {data,error}=await App.syncClient.rpc("create_schedule_share",{p_code:code,p_data:syncData()});if(error)throw error;App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);App.localDirty=false;setView("parent");startSync(false);syncStatus("共有帳を作りました");}catch(e){console.error(e);alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");}}
-async function joinShare(){const code=(document.getElementById("syncCodeInput")?.value||"").trim();if(!validSyncCode(code)){alert("6けたの数字を入力してね");return;}if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}try{const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:code});if(error)throw error;if(!data){alert("その共有コードは見つからないよ");return;}App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);if(Array.isArray(data.events)){App.state={...App.state,...data,view:App.view};persist();}startSync(false);render();syncStatus("接続しました");}catch(e){console.error(e);alert("接続できませんでした。");}}
+}
+function isUserEditing(){const active=document.activeElement;if(!active)return false;return !!(active.matches("input,textarea,select")||active.closest(".modalBack")||active.closest(".hifiCandidateList"));}
+async function syncPull(force=false){
+  if(!App.syncCode||!App.syncClient||App.syncBusy)return;
+  if(!force&&(App.localDirty||isUserEditing()))return;
+  App.syncBusy=true;
+  let needPush=false;
+  try{
+    const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:App.syncCode});
+    if(error)throw error;
+    if(!data||!Array.isArray(data.events)){
+      syncStatus("共有先のデータを確認できませんでした");
+      return;
+    }
+    const remoteUpdatedAt=Number(data.updatedAt)||0;
+    const localUpdatedAt=Number(App.state.updatedAt)||0;
+    if(isEmptyData(data)&&!isEmptyData(App.state)){
+      // 空の共有先で、この端末の予定を消さない。
+      syncStatus("共有先が空のため、この端末の予定を守りました");
+      needPush=true;
+      return;
+    }
+    if(remoteUpdatedAt&&localUpdatedAt&&remoteUpdatedAt<localUpdatedAt){
+      // この端末の方が新しい。古い共有先で上書きせず、こちらを送る。
+      needPush=true;
+      return;
+    }
+    if(App.localDirty&&!(remoteUpdatedAt>localUpdatedAt)){
+      // 未送信の変更を、古い／同時刻の共有先で消さない。
+      needPush=true;
+      return;
+    }
+    const incoming=JSON.stringify({...data,view:undefined});
+    const current=JSON.stringify({...App.state,view:undefined});
+    if(incoming!==current){
+      saveLocalBackup("before-sync-overwrite");
+      const next=ensureRecurringState({...App.state,...data,view:App.view});
+      if(!Array.isArray(next.picked))next.picked=[];
+      next.events.forEach(normalizeEvent);
+      App.state=next;
+      stateLoadFailed=false;
+      App.localDirty=false;
+      cleanupOldEvents();persist();ensureDateMaterialized(App.selectedDate);
+      if(App.view==="child"||!isUserEditing())render();
+    }
+    syncStatus("最終同期："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){
+    console.warn("sync pull",e);
+    syncStatus("同期できませんでした");
+  }finally{
+    App.syncBusy=false;
+    if(needPush&&App.syncCode){App.localDirty=true;syncPush();}
+  }
+}
+async function syncNow(){
+  if(App.localDirty)return syncPush();
+  return syncPull(true);
+}
+async function createShare(){if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}const code=String(Math.floor(100000+Math.random()*900000));App.state.updatedAt=Date.now();persist();try{const {data,error}=await App.syncClient.rpc("create_schedule_share",{p_code:code,p_data:syncData()});if(error)throw error;App.syncCode=code;localStorage.setItem(CONFIG.syncStorageKey,code);App.localDirty=false;setView("parent");startSync(false);syncStatus("共有帳を作りました");}catch(e){console.error(e);alert("共有帳を作れませんでした。もう一度押して別のコードを作ってね。");}}
+async function joinShare(){
+  const code=(document.getElementById("syncCodeInput")?.value||"").trim();
+  if(!validSyncCode(code)){alert("6けたの数字を入力してね");return;}
+  if(!App.syncClient){alert("同期機能の読み込みに失敗しました。ページを開き直してね。");return;}
+  try{
+    const {data,error}=await App.syncClient.rpc("get_schedule_share",{p_code:code});
+    if(error)throw error;
+    if(!data||!Array.isArray(data.events)){alert("その共有コードは見つからないよ");return;}
+    if(!isEmptyData(App.state)){
+      const ok=confirm(
+        `共有先の予定に置き換えますか？\n\n`+
+        `いまのデータ：${countsText(App.state)}\n`+
+        `共有先のデータ：${countsText(data)}\n\n`+
+        `置き換える前のデータは、この端末内に控えとして保存されます。`
+      );
+      if(!ok)return;
+    }
+    saveLocalBackup("before-join-share");
+    App.syncCode=code;
+    localStorage.setItem(CONFIG.syncStorageKey,code);
+    const next=ensureRecurringState({...App.state,...data,view:App.view});
+    if(!Array.isArray(next.picked))next.picked=[];
+    next.events.forEach(normalizeEvent);
+    App.state=next;
+    stateLoadFailed=false;
+    App.localDirty=false;
+    persist();
+    startSync(false);render();syncStatus("接続しました");
+  }catch(e){console.error(e);alert("接続できませんでした。");}
+}
 function startSync(readNow=true){if(App.syncTimer)clearInterval(App.syncTimer);if(readNow)syncPull(true);App.syncTimer=setInterval(()=>syncPull(false),CONFIG.refreshMs);}
 function disconnectShare(){if(!confirm("この端末の共有を解除しますか？予定データはこの端末に残ります。"))return;localStorage.removeItem(CONFIG.syncStorageKey);App.syncCode=null;App.localDirty=false;if(App.syncTimer)clearInterval(App.syncTimer);App.syncTimer=null;render();}
 async function initSync(){try{if(!window.supabase)return;App.syncClient=window.supabase.createClient(CONFIG.syncUrl,CONFIG.syncKey);if(validSyncCode(App.syncCode))startSync();else App.syncCode=null;}catch(e){console.warn("sync init",e);}}
@@ -575,10 +790,11 @@ document.addEventListener("click",async event=>{
     App.timeline=false;
     if(ensureDateMaterialized(App.selectedDate))persist();
     return render();
-  }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action==="test-audio"){const ok=await playAlarm();const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncPush();if(action==="disconnect-share")return disconnectShare();});
+  }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action==="test-audio"){const ok=await playAlarm();const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
 
 document.addEventListener("change",event=>{
   const t=event.target;
+  if(t.id==="importBackupFile"){const file=t.files&&t.files[0];t.value="";importBackupFile(file);return;}
   if(t.id==="selectedDate"||t.id==="selectedDateBottom"){setSelectedDate(t.value);return;}
   if(t.id==="modalRepeat"){document.getElementById("daysBox").style.display=t.value==="custom"?"flex":"none";return;}
   if(t.dataset.hifiIndex!==undefined){const i=Number(t.dataset.hifiIndex),field=t.dataset.hifiField;if(!App.hifiCandidates[i])return;App.hifiCandidates[i][field]=field==="selected"?t.checked:t.value;return;}
