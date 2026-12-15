@@ -37,7 +37,7 @@
 .clockSvg .hourLabel{font-size:18px !important;font-weight:900;fill:#8ed7f5 !important}.clockSvg .minuteLabel{font-size:17px !important;font-weight:900;fill:#6f9fc0}
 
 
-body{overflow-x:hidden}img{max-width:100%}</style>
+body{overflow-x:hidden}img{max-width:100%}.eventImg{width:52px;height:38px;object-fit:cover;border-radius:8px;margin-left:auto;flex:none}.nowImg{width:min(260px,80%);aspect-ratio:4/3;object-fit:cover;border-radius:16px;margin-top:12px}.childDetailBack{position:fixed;inset:0;background:#24304766;display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}.childDetail{background:#fff;border-radius:20px;padding:18px;max-width:520px;width:100%;max-height:90vh;overflow:auto;text-align:center}.childDetail img{width:100%;border-radius:14px}.childDetailName{font-size:28px;font-weight:950;margin:10px 0 4px}.childDetailText{white-space:pre-wrap;word-break:break-word;text-align:left;font-size:15px;line-height:1.6;color:#445;margin-top:10px}.childDetailClose{margin-top:14px;border:0;border-radius:12px;padding:12px 26px;font-weight:900;font-size:16px;background:#eef1ff;color:#465cc0}</style>
 </head>
 <body>
 <div id="root"></div>
@@ -399,17 +399,23 @@ function durationArcSvg(cx,cy,r,deg,width,fill){
   return `<path d="M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}" fill="none" stroke="${fill}" stroke-width="${width}" stroke-linecap="butt"/>`;
 }
 
+function childDetailHtml(){
+  const e=(App.state?.events||[]).find(x=>String(x.id)===String(App.childDetailId));
+  if(!e)return "";
+  const text=e.detailText||e.originalText||"";
+  return `<div class="childDetailBack" data-action="close-child-detail"><div class="childDetail">${e.imageUrl?`<img src="${escapeHtml(e.imageUrl)}" alt="" onerror="this.remove()">`:""}<div class="childDetailName">${mustMark(e)} ${ICON[e.type]||"⭐"} ${escapeHtml(e.name)}</div><div>${e.start}〜${e.end}</div>${text?`<div class="childDetailText">${escapeHtml(text)}</div>`:""}<button class="childDetailClose" data-action="close-child-detail">とじる</button></div></div>`;
+}
 function renderChild(){
   /* Child view: current/next activity, visual clock, and daily schedule. */
   const timelineScrollTop=document.querySelector(".timelineArea")?.scrollTop||0;
   const n=nowMinutes(),current=currentEvent(),next=nextEvent(),all=todayEvents(),from=CONFIG.dayStart,step=CONFIG.timelineStep,H=CONFIG.timelineHeight;
   const previous=[...all].filter(e=>minutes(e.end)<=n&&!e.done).sort((a,b)=>minutes(b.end)-minutes(a.end))[0];
   const hours=Array.from({length:(CONFIG.dayEnd-from)/step+1},(_,i)=>{const t=from+i*step;return `<div class="hour"><div class="time">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}</div></div>`;}).join("");
-  const events=all.map(e=>{const top=(minutes(e.start)-from)/step*H,height=Math.max(43,(minutes(e.end)-minutes(e.start))/step*H-5);return `<div class="event ${e.done?'finished':''} ${eventKind(e)==='challenge'?'must':eventKind(e)}" style="top:${top}px;height:${height}px;background:${PALETTE[e.type]||PALETTE.other}"><span class="mustMark" title="${mustLabel(e)}">${mustMark(e)}</span><span class="ico">${ICON[e.type]||"⭐"}</span><span class="nm">${escapeHtml(e.name)}</span><span class="when">${duration(e.start,e.end)}</span>${e.done?`<button class="doneBtn doneCheck" data-action="toggle-done" data-id="${e.id}" title="おわった！を取り消す">✓</button>`:`<button class="doneBtn" data-action="toggle-done" data-id="${e.id}">おわった</button>`}</div>`;}).join("");
+  const events=all.map(e=>{const top=(minutes(e.start)-from)/step*H,height=Math.max(43,(minutes(e.end)-minutes(e.start))/step*H-5);return `<div class="event ${e.done?'finished':''} ${eventKind(e)==='challenge'?'must':eventKind(e)}" data-action="child-detail" data-id="${e.id}" style="top:${top}px;height:${height}px;background:${PALETTE[e.type]||PALETTE.other}"><span class="mustMark" title="${mustLabel(e)}">${mustMark(e)}</span><span class="ico">${ICON[e.type]||"⭐"}</span><span class="nm">${escapeHtml(e.name)}</span><span class="when">${duration(e.start,e.end)}</span>${e.imageUrl?`<img class="eventImg" src="${escapeHtml(e.imageUrl)}" alt="" loading="lazy" onerror="this.remove()">`:""}${e.done?`<button class="doneBtn doneCheck" data-action="toggle-done" data-id="${e.id}" title="おわった！を取り消す">✓</button>`:`<button class="doneBtn" data-action="toggle-done" data-id="${e.id}">おわった</button>`}</div>`;}).join("");
   const lineTop=(n-from)/step*H;
   const until=current?minutes(current.end):next?minutes(next.start):null;
   const remain=until==null?0:Math.max(0,Math.ceil(until-n));
-  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${current?mustMark(current)+" "+ICON[current.type]+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?(eventKind(current)==="challenge"?"⭐ これを やろう！":eventKind(current)==="optional"?"🌈 やっても やらなくても いいよ":"☀️ まいにちの よていだよ"):"つぎの よていまで ゆっくりしよう"}</div>${current?clockBlock(current):`<div class="clockWrap">${durationClockSvg(0)}</div>`}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${ICON[previous.type]||"⭐"} ${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+mustMark(next)+" "+(ICON[next.type]||"⭐")+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div><div class="mustLegend">⭐ やってほしい</div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>`;
+  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${current?mustMark(current)+" "+ICON[current.type]+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?(eventKind(current)==="challenge"?"⭐ これを やろう！":eventKind(current)==="optional"?"🌈 やっても やらなくても いいよ":"☀️ まいにちの よていだよ"):"つぎの よていまで ゆっくりしよう"}</div>${current?.imageUrl?`<img class="nowImg" src="${escapeHtml(current.imageUrl)}" alt="" onerror="this.remove()">`:""}${current?clockBlock(current):`<div class="clockWrap">${durationClockSvg(0)}</div>`}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${ICON[previous.type]||"⭐"} ${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+mustMark(next)+" "+(ICON[next.type]||"⭐")+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div><div class="mustLegend">⭐ やってほしい</div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>${childDetailHtml()}`;
   const timelineArea=document.querySelector(".timelineArea");
   if(timelineArea){
     timelineArea.scrollTop=timelineScrollTop;
@@ -450,7 +456,8 @@ function hifiLessonToCandidate(lesson){
   const end=`${Math.floor(endMinutes/60)}:${String(endMinutes%60).padStart(2,"0")}`;
   const meta=[lesson.category,lesson.soloAge].filter(Boolean).join("・");
   const lines=[lesson.title,meta].filter(Boolean);
-  return {start,end,name:lesson.title,shortName:"",choice:null,originalText:lines.join("\n"),imageUrl:lesson.image||lesson.images?.[0]||""};
+  const detail=[lesson.title,lesson.subtitle,lesson.teacher?.name,[lesson.category,lesson.klass,lesson.soloAge].filter(Boolean).join("・"),lesson.prep?`持ち物:\n${lesson.prep}`:""].filter(Boolean).join("\n");
+  return {start,end,name:lesson.title,shortName:"",choice:null,originalText:lines.join("\n"),detailText:detail,imageUrl:lesson.image||lesson.images?.[0]||""};
 }
 async function loadHifiFromApi(){
   const status=document.getElementById("hifiStatus");
@@ -471,7 +478,7 @@ async function loadHifiFromApi(){
 }
 function addHifiCandidates(){
   const selected=App.hifiCandidates.filter(x=>x.choice&&x.start&&x.end&&x.name),date=App.selectedDate;let added=0,skipped=0;
-  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.shortName)||normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false,kind:x.choice==="optional"?"optional":"challenge",mustDo:x.choice!=="optional",originalText:x.originalText||"",imageUrl:x.imageUrl||""});suppressImmediateAlarm(id,s,e);added++;}
+  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.shortName)||normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false,kind:x.choice==="optional"?"optional":"challenge",mustDo:x.choice!=="optional",originalText:x.originalText||"",detailText:x.detailText||"",imageUrl:x.imageUrl||""});suppressImmediateAlarm(id,s,e);added++;}
   const status=document.getElementById("hifiAddStatus");if(!selected.length){if(status)status.textContent="⭐か🌈のどちらかにチェックを入れてね。";return;}App.hifiCandidates=[];markChanged();render();
   const newStatus=document.getElementById("hifiStatus");if(newStatus)newStatus.textContent=`${added}件追加しました${skipped?`（${skipped}件は追加しませんでした）`:""}。`;
 }
@@ -560,7 +567,7 @@ function buildEventFromForm(old=null){
   const name=(document.getElementById("modalName").value||"").trim()||(old?old.name:DEFAULT_NAME[type]);
   return {start,end,type,name,repeat,days,done:old?!!old.done:false,dateKey:old?.dateKey||App.selectedDate,
     alarmStart:document.getElementById("alarmStart").checked,alarmEnd:document.getElementById("alarmEnd").checked,
-    kind:document.getElementById("modalMustDo").value,mustDo:document.getElementById("modalMustDo").value==="challenge",originalText:old?.originalText||"",imageUrl:old?.imageUrl||""};
+    kind:document.getElementById("modalMustDo").value,mustDo:document.getElementById("modalMustDo").value==="challenge",originalText:old?.originalText||"",detailText:old?.detailText||"",imageUrl:old?.imageUrl||""};
 }
 
 function replaceEvent(id,obj){
@@ -903,7 +910,7 @@ document.addEventListener("click",async event=>{
   // Any normal app interaction is also a user gesture: keep Web Audio unlocked for scheduled alarms.
   unlockAudio();
   const target=event.target.closest("[data-action]");if(!target)return;const action=target.dataset.action;
-  if(action==="view-parent")return setView("parent");if(action==="view-child")return setView("child");if(action==="toggle-done")return toggleDone(target.dataset.id);if(action==="toggle-must")return toggleMust(target.dataset.id);if(action==="today"){
+  if(action==="view-parent")return setView("parent");if(action==="view-child")return setView("child");if(action==="toggle-done")return toggleDone(target.dataset.id);if(action==="child-detail"){App.childDetailId=target.dataset.id;render();return;}if(action==="close-child-detail"){App.childDetailId=null;render();return;}if(action==="toggle-must")return toggleMust(target.dataset.id);if(action==="today"){
     App.selectedDate=todayKey();
     App.timeline=false;
     if(ensureDateMaterialized(App.selectedDate))persist();
