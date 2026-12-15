@@ -448,8 +448,8 @@ function hifiLessonToCandidate(lesson){
   const m=start.match(/^(\d{1,2}):(\d{2})$/);if(!m||!lesson.title)return null;
   const endMinutes=Number(m[1])*60+Number(m[2])+30;
   const end=`${Math.floor(endMinutes/60)}:${String(endMinutes%60).padStart(2,"0")}`;
-  const meta=[lesson.category,lesson.klass,lesson.soloAge].filter(Boolean).join("・");
-  const lines=[lesson.subtitle,lesson.teacher?.name,meta,lesson.prep?`持ち物: ${lesson.prep}`:""].filter(Boolean);
+  const meta=[lesson.category,lesson.soloAge].filter(Boolean).join("・");
+  const lines=[meta].filter(Boolean);
   return {start,end,name:lesson.title,shortName:"",choice:null,originalText:lines.join("\n"),imageUrl:lesson.image||lesson.images?.[0]||""};
 }
 async function loadHifiFromApi(){
