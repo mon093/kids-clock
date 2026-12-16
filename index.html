@@ -700,12 +700,12 @@ const CAMERA_DIM={
   sampleMs:500,
   brightAt:65,
   darkAt:45,
-  motionChangedRatio:0.02,
+  motionChangedRatio:0.08,
   motionMeanDiff:2.2,
-  strongMotionRatio:0.08,
-  noMotionMs:30000,
+  strongMotionRatio:0.15,
+  noMotionMs:10000,
   darkWaitMs:10000,
-  manualWakeMs:30000,
+  manualWakeMs:10000,
   alarmWakeMs:180000
 };
 const CameraDim={
@@ -750,7 +750,7 @@ function cameraDimReasonLabel(reason){
     dark:"リビングが暗いので画面も暗くしています",
     "dark-wait":"暗くなったので、まもなく画面を暗くします",
     alarm:"アラームのため明るく表示中",
-    "no-motion":"30秒動きがないので画面を暗くしています",
+    "no-motion":"10秒動きがないので画面を暗くしています",
     "motion-recent":"動きがあったので明るく表示中",
     unknown:"明るさを確認中"
   }[reason]||reason;
@@ -768,7 +768,7 @@ function updateCameraDimStatus(){
   if(el)el.textContent=cameraDimStatusText();
 }
 function cameraDimCardHtml(){
-  return `<section class="card"><h2>📷 カメラで自動明暗（この端末だけ）</h2><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、30秒動きがない・明かりが消えて10秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button></div><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></section>`;
+  return `<section class="card"><h2>📷 カメラで自動明暗（この端末だけ）</h2><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて10秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button></div><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></section>`;
 }
 function applyCameraDim(){
   const decision=cameraDimDecision({
