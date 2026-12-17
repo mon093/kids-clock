@@ -488,7 +488,7 @@ async function loadHifiFromApi(){
 }
 function addHifiCandidates(){
   const selected=App.hifiCandidates.filter(x=>x.choice&&x.start&&x.end&&x.name),date=App.selectedDate;let added=0,skipped=0;
-  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.shortName)||normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false,kind:x.choice==="optional"?"optional":"challenge",mustDo:x.choice!=="optional",originalText:x.originalText||"",detailText:x.detailText||"",imageUrl:x.imageUrl||""});suppressImmediateAlarm(id,s,e);added++;}
+  for(const x of selected){const s=formatTime(x.start),e=formatTime(x.end),name=normalizeHifi(x.shortName)||normalizeHifi(x.name);if(!s||!e||minutes(e)<=minutes(s)||!name){skipped++;continue;}if(App.state.events.some(ev=>(ev.dateKey||todayKey())===date&&ev.start===s&&ev.end===e&&ev.name===name)){skipped++;continue;}const id=Date.now()+Math.random();App.state.events.push({id,dateKey:date,start:s,end:e,type:"hifi",name,done:false,repeat:"none",days:[],alarmStart:true,alarmEnd:false,kind:x.choice==="optional"?"optional":"challenge",mustDo:x.choice!=="optional",originalText:x.originalText||"",detailText:x.detailText||"",imageUrl:x.imageUrl||""});suppressImmediateAlarm(name,s,e);added++;}
   const status=document.getElementById("hifiAddStatus");if(!selected.length){if(status)status.textContent="⭐か🌈のどちらかにチェックを入れてね。";return;}App.hifiCandidates=[];markChanged();render();
   const newStatus=document.getElementById("hifiStatus");if(newStatus)newStatus.textContent=`${added}件追加しました${skipped?`（${skipped}件は追加しませんでした）`:""}。`;
 }
@@ -524,7 +524,7 @@ function setSelectedDate(key){
   if(ensureDateMaterialized(key))persist();
   render();
 }
-function addSimple(){const s=formatTime(document.getElementById("addStart")?.value),e=formatTime(document.getElementById("addEnd")?.value),type=document.getElementById("addType")?.value||"study",kind=document.getElementById("addMustDo")?.value||"challenge",name=(document.getElementById("addName")?.value||"").trim()||DEFAULT_NAME[type];if(!s||!e||minutes(e)<=minutes(s)){alert("時間を「9:05」のように入力してね");return;}const id=Date.now();App.state.events.push({id,start:s,end:e,type,name,done:false,repeat:"none",days:[],dateKey:App.selectedDate,alarmStart:true,alarmEnd:false,kind,mustDo:kind==="challenge"});suppressImmediateAlarm(id,s,e);markChanged();render();}
+function addSimple(){const s=formatTime(document.getElementById("addStart")?.value),e=formatTime(document.getElementById("addEnd")?.value),type=document.getElementById("addType")?.value||"study",kind=document.getElementById("addMustDo")?.value||"challenge",name=(document.getElementById("addName")?.value||"").trim()||DEFAULT_NAME[type];if(!s||!e||minutes(e)<=minutes(s)){alert("時間を「9:05」のように入力してね");return;}const id=Date.now();App.state.events.push({id,start:s,end:e,type,name,done:false,repeat:"none",days:[],dateKey:App.selectedDate,alarmStart:true,alarmEnd:false,kind,mustDo:kind==="challenge"});suppressImmediateAlarm(name,s,e);markChanged();render();}
 function toggleDone(id){const e=App.state.events.find(x=>String(x.id)===String(id));if(!e)return;e.done=!e.done;markChanged();render();}
 function toggleMust(id){
   const e=App.state.events.find(x=>String(x.id)===String(id));if(!e)return;
@@ -969,7 +969,10 @@ document.addEventListener("click",event=>{
 },true);
 
 /* ---------- アラーム ---------- */
-function suppressImmediateAlarm(id,start,end){const n=nowMinutes(),d=todayKey();if(start&&Math.abs(n-minutes(start))<1.5)App.firedAlarms.add(d+"-"+id+"-start");if(end&&Math.abs(n-minutes(end))<1.5)App.firedAlarms.add(d+"-"+id+"-end");}
+function alarmKey(date,time,name,phase){return [date,time,name||"",phase].join("|");}
+function saveFiredAlarms(){try{localStorage.setItem("kidsClockFiredAlarms",JSON.stringify({date:todayKey(),keys:[...App.firedAlarms]}));}catch(e){}}
+function loadFiredAlarms(){try{const data=JSON.parse(localStorage.getItem("kidsClockFiredAlarms")||"null");if(data&&data.date===todayKey()&&Array.isArray(data.keys))App.firedAlarms=new Set(data.keys);}catch(e){}}
+function suppressImmediateAlarm(name,start,end){const n=nowMinutes(),d=todayKey();if(start&&Math.abs(n-minutes(start))<1.5)App.firedAlarms.add(alarmKey(d,start,name,"start"));if(end&&Math.abs(n-minutes(end))<1.5)App.firedAlarms.add(alarmKey(d,end,name,"end"));saveFiredAlarms();}
 async function unlockAudio(){
   try{
     const C=window.AudioContext||window.webkitAudioContext;
@@ -1040,7 +1043,7 @@ async function triggerAlarm(key,event=null,phase="start"){
   if(App.firedAlarms.has(key)||App.alarmPlaying.has(key))return;
   // 鳴らすことを決めた瞬間に処理済みにする。
   // 音声再生をawaitしている間に別のcheckAlarmsが走っても、二重再生しない。
-  App.firedAlarms.add(key);
+  App.firedAlarms.add(key);saveFiredAlarms();
   App.alarmPlaying.add(key);
   cameraAlarmWake();
   try{
@@ -1055,8 +1058,8 @@ function checkAlarms(){
   const n=nowMinutes(),d=todayKey();
   for(const e of todayEvents()){
     const s=minutes(e.start),end=minutes(e.end);
-    if(e.alarmStart!==false&&Math.abs(n-s)<1.2)triggerAlarm(d+"-"+e.id+"-start",e,"start");
-    if(e.alarmEnd===true&&Math.abs(n-end)<1.2)triggerAlarm(d+"-"+e.id+"-end",e,"end");
+    if(e.alarmStart!==false&&Math.abs(n-s)<1.2)triggerAlarm(alarmKey(d,e.start,e.name,"start"),e,"start");
+    if(e.alarmEnd===true&&Math.abs(n-end)<1.2)triggerAlarm(alarmKey(d,e.end,e.name,"end"),e,"end");
   }
 }
 
@@ -1221,7 +1224,7 @@ function refreshRuntime(isResume=false){
   App.lastRuntimeAt=now;
   if(dateChanged){
     App.lastKnownDate=today;
-    App.firedAlarms.clear();
+    App.firedAlarms.clear();saveFiredAlarms();
     if(App.view==="child")App.selectedDate=today;
   }
   materializeToday();
@@ -1235,6 +1238,7 @@ function refreshRuntime(isResume=false){
   if(!isResume||gap<=CONFIG.refreshMs*2)checkAlarms();
 }
 
+loadFiredAlarms();
 materializeToday();
 cleanupOldEvents();
 persist();
