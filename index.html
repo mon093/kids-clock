@@ -45,6 +45,42 @@ body{overflow-x:hidden}img{max-width:100%}.eventImg{width:52px;height:38px;objec
 .foldCard>summary{font-size:19px;font-weight:900;cursor:pointer;list-style-position:outside}
 .foldCard>summary::marker{color:#7a8497}
 .foldBody{margin-top:10px}
+
+/* ===== 天気カード（子ども画面・横並びレイアウトのみ） ===== */
+.weatherCard{display:none}
+@media(min-width:651px){
+  .now{justify-content:flex-start;padding:14px 20px 18px;overflow:hidden}
+  .nowSpacer{flex:1 1 auto;min-height:0}
+  .now .clockSvg{width:min(300px,100%,40vh)}
+  .now .nowImg{width:min(210px,72%);margin-top:8px}
+  .now .nowName{font-size:36px}
+  .weatherCard{display:grid;grid-template-columns:minmax(0,1fr) 58px;column-gap:6px;width:100%;flex:0 0 auto;background:#fff;border:1px solid var(--grid);border-radius:18px;padding:8px 6px;box-shadow:0 8px 22px #2430470d;text-align:left}
+  .wxRows{display:flex;flex-direction:column;min-width:0}
+  .wxRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 8px;border-radius:12px}
+  .wxRow+.wxRow{border-top:1px solid var(--grid)}
+  .wxWhen{font-size:19px;font-weight:950;line-height:1.15;white-space:nowrap}
+  .wxMeta{font-size:12px;color:var(--muted);font-weight:800;white-space:nowrap}
+  .wxIcon{font-size:30px;line-height:1;text-align:center;min-width:62px}
+  .wxWord{display:block;font-size:14px;font-weight:950;margin-top:3px;white-space:nowrap}
+  .wxPast{opacity:.42}
+  .wxNow{outline:3px solid #5b70dc;outline-offset:-2px;background:#f7f9ff}
+  .wxTomorrow{border-left:1px solid var(--grid);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:5px 1px}
+  .wxTomorrowLabel{font-size:13px;font-weight:950;white-space:nowrap}
+  .wxTomorrowIcon{font-size:28px;line-height:1.1}
+  .wxTomorrowWord{font-size:13px;font-weight:950;white-space:nowrap}
+  .wxTomorrowTemp{font-size:11px;color:var(--muted);font-weight:800;line-height:1.4;white-space:nowrap}
+  .wxComment{grid-column:1/-1;margin-top:7px;background:#fff4e8;border:1px solid #f0d6b8;border-radius:12px;padding:7px 9px;font-size:15px;font-weight:950;text-align:center;line-height:1.35}
+}
+@media(min-width:651px) and (max-height:850px){
+  .now{padding-top:10px;padding-bottom:10px}
+  .now .clockSvg{width:min(260px,100%,30vh)}
+  .now .nowImg{width:min(160px,60%)}
+  .now .nowName{font-size:30px}
+  .wxRow{padding-top:4px;padding-bottom:4px}
+  .wxWhen{font-size:16px}
+  .wxIcon{font-size:24px}
+  .wxWord{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -410,6 +446,145 @@ function durationArcSvg(cx,cy,r,deg,width,fill){
   return `<path d="M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}" fill="none" stroke="${fill}" stroke-width="${width}" stroke-linecap="butt"/>`;
 }
 
+
+/* ---------- 天気（子ども画面・練馬区） ----------
+   予定データ・同期・保存形式には触れない。取得失敗時はカードを隠す。 */
+/* weather:start */
+const WEATHER_SLOTS=[
+  {label:"あさ",hour:9,from:7,to:10,end:11},
+  {label:"ひる",hour:12,from:11,to:14,end:15},
+  {label:"ゆうがた",hour:16,from:15,to:18,end:19},
+  {label:"よる",hour:20,from:19,to:21,end:24}
+];
+function weatherClassifyHour(h){
+  const code=Number(h?.code),precip=Number(h?.precip)||0,prob=Number(h?.prob)||0;
+  const gust=Number(h?.gust)||0,wind=Number(h?.wind)||0;
+  let kind="cloudy",label="くもり",icon="☁️",rank=30;
+  if(code===0){kind="clear";label="はれ";icon="☀️";rank=0;}
+  else if(code===1){kind="clear";label="はれ";icon="🌤️";rank=5;}
+  else if(code===2){kind="partly";label="はれ・くもり";icon="🌤️";rank=10;}
+  else if(code===3){kind="cloudy";label="くもり";icon="☁️";rank=20;}
+  else if(code===45||code===48){kind="fog";label="きり";icon="🌫️";rank=40;}
+  else if([51,53,55,56,57].includes(code)){kind="lightRain";label="こさめ";icon="🌦️";rank=50;}
+  else if([61,63,66,67,80,81].includes(code)){kind="rain";label="あめ";icon="🌧️";rank=60;}
+  else if(code===65||code===82){kind="heavyRain";label="つよいあめ";icon="🌧️";rank=80;}
+  else if([71,73,75,77,85,86].includes(code)){kind="snow";label="ゆき";icon="❄️";rank=90;}
+  else if([95,96,99].includes(code)){kind="thunder";label="かみなり";icon="⛈️";rank=100;}
+  if(precip>=3&&rank<80&&kind!=="snow"&&kind!=="thunder"){kind="heavyRain";label="つよいあめ";icon="🌧️";rank=80;}
+  else if(precip>=0.5&&rank<60){kind="rain";label="あめ";icon="🌧️";rank=60;}
+  else if(precip>=0.1&&rank<50){kind="lightRain";label="こさめ";icon="🌦️";rank=50;}
+  const strongWind=gust>=14||wind>=9;
+  if(strongWind&&rank<45){kind="wind";label="かぜつよい";icon="🌬️";rank=45;}
+  return {kind,label,icon,rank,strongWind,precip,prob,code};
+}
+function weatherHourAt(hours,dateKey,hour){
+  return (hours||[]).find(h=>h.dateKey===dateKey&&h.hour===hour)||null;
+}
+function weatherSlotSummary(hours,dateKey,slot){
+  const candidates=(hours||[]).filter(h=>h.dateKey===dateKey&&h.hour>=slot.from&&h.hour<=slot.to)
+    .map(h=>({...weatherClassifyHour(h),hour:h.hour,temp:h.temp}));
+  if(!candidates.length)return null;
+  candidates.sort((a,b)=>(b.rank-a.rank)||(Math.abs(a.hour-slot.hour)-Math.abs(b.hour-slot.hour)));
+  const rep=weatherHourAt(hours,dateKey,slot.hour);
+  return {...candidates[0],temp:rep?rep.temp:candidates[0].temp};
+}
+function weatherComment(hours,now){
+  const today=dateKey(now),nowHour=now.getHours();
+  const startHour=Math.max(7,nowHour),endHour=18;
+  if(nowHour>endHour)return "";
+  const tierOf=c=>["snow","thunder","heavyRain"].includes(c.kind)?1:c.kind==="rain"?2:c.kind==="lightRain"?3:c.strongWind?4:0;
+  const found=[];
+  for(const h of hours||[]){
+    if(h.dateKey!==today||h.hour<startHour||h.hour>endHour)continue;
+    const c=weatherClassifyHour(h),tier=tierOf(c);
+    if(tier)found.push({hour:h.hour,tier,kind:tier===4?"wind":c.kind});
+  }
+  if(!found.length)return "";
+  found.sort((a,b)=>(a.tier-b.tier)||(a.hour-b.hour));
+  const f=found[0];
+  const when=f.hour<=nowHour+1?"":f.hour<11?"あさから ":f.hour<15?"ひるから ":"ゆうがたから ";
+  if(f.kind==="snow")return when?`${when}ゆきだよ。きをつけてね`:"ゆきだよ。きをつけてね";
+  if(f.kind==="thunder")return when?`${when}かみなりだよ。おうちで すごそう`:"かみなりだよ。おうちで すごそう";
+  if(f.kind==="heavyRain")return when?`${when}つよい あめだよ。かさが あると いいよ`:"つよい あめだよ。かさが あると いいよ";
+  if(f.kind==="rain")return when?`${when}あめだよ。かさが あると いいよ`:"あめだよ。かさが あると いいよ";
+  if(f.kind==="lightRain")return when?`${when}こさめかも。かさが あると いいよ`:"こさめかも。かさが あると いいよ";
+  return when?`${when}かぜが つよいよ。きをつけてね`:"かぜが つよいよ。きをつけてね";
+}
+function weatherTomorrowSummary(data,tomorrowKey){
+  const daily=(data?.daily||[]).find(d=>d.dateKey===tomorrowKey);
+  if(daily){
+    const c=weatherClassifyHour({code:daily.code,precip:0,prob:0,gust:0,wind:0});
+    return {label:c.label,icon:c.icon,min:daily.min,max:daily.max};
+  }
+  const day=(data?.hours||[]).filter(h=>h.dateKey===tomorrowKey&&h.hour>=7&&h.hour<=18);
+  if(!day.length)return null;
+  const ranked=day.map(h=>weatherClassifyHour(h)).sort((a,b)=>b.rank-a.rank)[0];
+  const temps=day.map(h=>h.temp).filter(Number.isFinite);
+  return {label:ranked.label,icon:ranked.icon,min:Math.min(...temps),max:Math.max(...temps)};
+}
+function parseWeatherData(json){
+  const hourly=json?.hourly;
+  if(!hourly||!Array.isArray(hourly.time)||!Array.isArray(hourly.temperature_2m))return null;
+  const hours=hourly.time.map((t,i)=>({
+    dateKey:String(t).slice(0,10),
+    hour:Number(String(t).slice(11,13)),
+    temp:Number(hourly.temperature_2m[i]),
+    code:Number(hourly.weather_code?.[i]),
+    precip:Number(hourly.precipitation?.[i])||0,
+    prob:Number(hourly.precipitation_probability?.[i])||0,
+    wind:Number(hourly.wind_speed_10m?.[i])||0,
+    gust:Number(hourly.wind_gusts_10m?.[i])||0
+  })).filter(h=>h.dateKey&&Number.isFinite(h.hour)&&Number.isFinite(h.temp));
+  if(!hours.length)return null;
+  const daily=(json.daily?.time||[]).map((t,i)=>({
+    dateKey:String(t).slice(0,10),
+    code:Number(json.daily.weather_code?.[i]),
+    max:Number(json.daily.temperature_2m_max?.[i]),
+    min:Number(json.daily.temperature_2m_min?.[i])
+  })).filter(d=>d.dateKey&&Number.isFinite(d.max)&&Number.isFinite(d.min));
+  return {hours,daily};
+}
+/* weather:end */
+const Weather={data:null,fetchedAt:0,loading:false};
+async function loadWeather(){
+  if(typeof fetch!=="function"||Weather.loading)return;
+  if(Weather.data&&Date.now()-Weather.fetchedAt<30*60*1000)return;
+  Weather.loading=true;
+  try{
+    const url="https://api.open-meteo.com/v1/forecast?latitude=35.7359&longitude=139.6516"
+      +"&hourly=temperature_2m,weather_code,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m"
+      +"&daily=weather_code,temperature_2m_max,temperature_2m_min"
+      +"&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2";
+    const res=await fetch(url);
+    if(!res.ok)throw new Error("weather http "+res.status);
+    const parsed=parseWeatherData(await res.json());
+    if(!parsed)throw new Error("weather parse");
+    Weather.data=parsed;Weather.fetchedAt=Date.now();
+    if(App.view==="child")render();
+  }catch(e){
+    console.warn("weather",e);
+    if(Weather.data&&Date.now()-Weather.fetchedAt>3*60*60*1000){Weather.data=null;Weather.fetchedAt=0;}
+  }finally{Weather.loading=false;}
+}
+function weatherHtml(){
+  const now=new Date(),today=dateKey(now);
+  const tomorrowDate=new Date(now);tomorrowDate.setDate(tomorrowDate.getDate()+1);
+  const tomorrowKey=dateKey(tomorrowDate);
+  if(!Weather.data)return "";
+  const rows=WEATHER_SLOTS.map(slot=>{
+    const sum=weatherSlotSummary(Weather.data.hours,today,slot);
+    if(!sum)return "";
+    const nowHour=now.getHours()+now.getMinutes()/60;
+    const state=nowHour>=slot.end?"wxPast":nowHour>=slot.from?"wxNow":"";
+    return `<div class="wxRow ${state}"><div><div class="wxWhen">${slot.label}</div><div class="wxMeta">${slot.hour}じ・${Math.round(sum.temp)}ど</div></div><div class="wxIcon">${sum.icon}<span class="wxWord">${sum.label}</span></div></div>`;
+  }).join("");
+  if(!rows)return "";
+  const tom=weatherTomorrowSummary(Weather.data,tomorrowKey);
+  const tomHtml=tom?`<div class="wxTomorrow"><div class="wxTomorrowLabel">あした</div><div><div class="wxTomorrowIcon">${tom.icon}</div><div class="wxTomorrowWord">${tom.label}</div></div><div class="wxTomorrowTemp">${Math.round(tom.min)}ど<br>〜<br>${Math.round(tom.max)}ど</div></div>`:"";
+  const comment=weatherComment(Weather.data.hours,now);
+  return `<div class="weatherCard" aria-label="てんき"><div class="wxRows">${rows}</div>${tomHtml}${comment?`<div class="wxComment">${escapeHtml(comment)}</div>`:""}</div>`;
+}
+
 function childDetailHtml(){
   const e=(App.state?.events||[]).find(x=>String(x.id)===String(App.childDetailId));
   if(!e)return "";
@@ -426,7 +601,7 @@ function renderChild(){
   const lineTop=(n-from)/step*H;
   const until=current?minutes(current.end):next?minutes(next.start):null;
   const remain=until==null?0:Math.max(0,Math.ceil(until-n));
-  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now"><div class="kicker">いまは</div><div class="nowName">${current?mustMark(current)+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?(eventKind(current)==="challenge"?"⭐ これを やろう！":eventKind(current)==="optional"?"🌈 やっても やらなくても いいよ":"☀️ まいにちの よていだよ"):"つぎの よていまで ゆっくりしよう"}</div>${current?.imageUrl?`<img class="nowImg" src="${escapeHtml(current.imageUrl)}" alt="" onerror="this.remove()">`:""}${current?clockBlock(current):`<div class="clockWrap">${durationClockSvg(0)}</div>`}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+mustMark(next)+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div><div class="mustLegend">⭐ やってほしい</div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>${childDetailHtml()}`;
+  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now">${weatherHtml()}<div class="nowSpacer"></div><div class="kicker">いまは</div><div class="nowName">${current?mustMark(current)+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?(eventKind(current)==="challenge"?"⭐ これを やろう！":eventKind(current)==="optional"?"🌈 やっても やらなくても いいよ":"☀️ まいにちの よていだよ"):"つぎの よていまで ゆっくりしよう"}</div>${current?.imageUrl?`<img class="nowImg" src="${escapeHtml(current.imageUrl)}" alt="" onerror="this.remove()">`:""}${current?clockBlock(current):`<div class="clockWrap">${durationClockSvg(0)}</div>`}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+mustMark(next)+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div><div class="mustLegend">⭐ やってほしい</div><div class="nowSpacer"></div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>${childDetailHtml()}`;
   const timelineArea=document.querySelector(".timelineArea");
   if(timelineArea){
     timelineArea.scrollTop=timelineScrollTop;
@@ -1356,6 +1531,8 @@ materializeToday();
 cleanupOldEvents();
 persist();
 render();
+loadWeather();
+setInterval(loadWeather,30*60*1000);
 initCameraDim();
 window.addEventListener("load",initSync);
 setInterval(()=>refreshRuntime(false),CONFIG.refreshMs);
