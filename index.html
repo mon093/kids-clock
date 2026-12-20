@@ -51,6 +51,7 @@ body{overflow-x:hidden}img{max-width:100%}.eventImg{width:52px;height:38px;objec
 @media(min-width:651px){
   .now{justify-content:flex-start;padding:14px 20px 18px;overflow:hidden}
   .nowSpacer{flex:1 1 auto;min-height:0}
+  .now.hasWeather .nowSpacerTop{flex:.18 1 0}
   .now .clockSvg{width:min(300px,100%,40vh)}
   .now .nowImg{width:min(210px,72%);margin-top:8px}
   .now .nowName{font-size:36px}
@@ -71,10 +72,16 @@ body{overflow-x:hidden}img{max-width:100%}.eventImg{width:52px;height:38px;objec
   .wxTomorrowTemp{font-size:11px;color:var(--muted);font-weight:800;line-height:1.4;white-space:nowrap}
   .wxComment{grid-column:1/-1;margin-top:7px;background:#fff4e8;border:1px solid #f0d6b8;border-radius:12px;padding:7px 9px;font-size:15px;font-weight:950;text-align:center;line-height:1.35}
 }
+@media(min-width:651px) and (min-height:851px){
+  .now.hasWeather .clockSvg{width:min(330px,100%,42vh)}
+  .now.hasWeather .nowName{font-size:38px}
+}
 @media(min-width:651px) and (max-height:850px){
   .now{padding-top:10px;padding-bottom:10px}
   .now .clockSvg{width:min(260px,100%,30vh)}
   .now .nowImg{width:min(160px,60%)}
+  .now.hasWeather:has(.nowImg) .clockSvg{width:min(210px,100%,24vh)}
+  .now.hasWeather:has(.nowImg) .nowImg{width:min(130px,50%)}
   .now .nowName{font-size:30px}
   .wxRow{padding-top:4px;padding-bottom:4px}
   .wxWhen{font-size:16px}
@@ -601,7 +608,8 @@ function renderChild(){
   const lineTop=(n-from)/step*H;
   const until=current?minutes(current.end):next?minutes(next.start):null;
   const remain=until==null?0:Math.max(0,Math.ceil(until-n));
-  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now">${weatherHtml()}<div class="nowSpacer"></div><div class="kicker">いまは</div><div class="nowName">${current?mustMark(current)+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?(eventKind(current)==="challenge"?"⭐ これを やろう！":eventKind(current)==="optional"?"🌈 やっても やらなくても いいよ":"☀️ まいにちの よていだよ"):"つぎの よていまで ゆっくりしよう"}</div>${current?.imageUrl?`<img class="nowImg" src="${escapeHtml(current.imageUrl)}" alt="" onerror="this.remove()">`:""}${current?clockBlock(current):`<div class="clockWrap">${durationClockSvg(0)}</div>`}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+mustMark(next)+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div><div class="mustLegend">⭐ やってほしい</div><div class="nowSpacer"></div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>${childDetailHtml()}`;
+  const wxHtml=weatherHtml();
+  document.getElementById("root").innerHTML=`<header class="header"><div class="logo">🌈 きょうのよてい</div><div class="switch"><button class="on">こども</button><button data-action="view-parent">おとな</button></div></header><main class="child"><section class="now${wxHtml?" hasWeather":""}">${wxHtml}<div class="nowSpacer nowSpacerTop"></div><div class="kicker">いまは</div><div class="nowName">${current?mustMark(current)+" "+escapeHtml(current.name):"🌱 じゆうじかん"}</div><div class="nowHint">${current?(eventKind(current)==="challenge"?"⭐ これを やろう！":eventKind(current)==="optional"?"🌈 やっても やらなくても いいよ":"☀️ まいにちの よていだよ"):"つぎの よていまで ゆっくりしよう"}</div>${current?.imageUrl?`<img class="nowImg" src="${escapeHtml(current.imageUrl)}" alt="" onerror="this.remove()">`:""}${current?clockBlock(current):`<div class="clockWrap">${durationClockSvg(0)}</div>`}${current&&!current.done?`<button class="primary" data-action="toggle-done" data-id="${current.id}">おわった！</button>`:""}${previous?`<div class="past"><span>まえの予定</span><span class="pname">${escapeHtml(previous.name)}</span><span class="spacer"></span><button class="pastDone" data-action="toggle-done" data-id="${previous.id}">おわった</button></div>`:""}<div class="next"><small>つぎは</small><strong>${next?next.start+"〜 "+mustMark(next)+" "+escapeHtml(next.name):"🌙 きょうは おしまい"}</strong></div><div class="mustLegend">⭐ やってほしい</div><div class="nowSpacer nowSpacerBottom"></div></section><section class="timelineArea"><div class="timeline" style="height:${(CONFIG.dayEnd-from)/step*H}px">${hours}<div class="eventLayer">${events}</div><div class="nowLine" style="top:${lineTop}px"><span class="nowDot"></span></div></div></section></main>${childDetailHtml()}`;
   const timelineArea=document.querySelector(".timelineArea");
   if(timelineArea){
     timelineArea.scrollTop=timelineScrollTop;
