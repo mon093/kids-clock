@@ -64,6 +64,7 @@ const CONFIG={
   backupStorageKey:"kidsClockStateBackup",
   corruptStorageKey:"kidsClockStateCorruptBackup",
   cameraDimStorageKey:"kidsClockCameraDim",
+  voiceStorageKey:"kidsClockVoice",
   syncUrl:"https://kxahgtbcmxcxvaupyuhf.supabase.co",
   syncKey:"sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y",
   refreshMs:30000,
@@ -505,7 +506,7 @@ function parentHtml(){
 <section class="card"><div class="lowerScheduleHead"><h2>📅 ${dateLabel(selected)}の予定</h2><div class="lowerDateNav"><select id="selectedDateBottom" aria-label="表示する日">${opts}</select><button type="button" data-action="today">今日</button><button type="button" class="${App.timeline?"edit":"active"}" data-action="list-view">一覧</button><button type="button" class="${App.timeline?"active":"edit"}" data-action="timeline-view">縦軸</button></div></div><div id="parentSchedule">${App.timeline?timelineHtml(events):`<div class="list">${list}</div>`}</div></section>
 <details class="card foldCard syncPanel" data-fold="share" ${App.openFolds.share?"open":""}><summary>📱 iPad・iPhoneで予定を共有</summary><div class="foldBody"><div id="syncSetup" style="display:${App.syncCode?"none":""}"><p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p><div class="syncRow"><button class="primary" data-action="create-share">新しい共有帳をつくる</button></div><div class="syncRow" style="margin-top:9px"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"><button class="edit" data-action="join-share">共有コードでつなぐ</button></div><div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div></div><div id="syncConnected" style="display:${App.syncCode?"":"none"}"><div>共有コード：<span class="syncCode">${escapeHtml(App.syncCode||"")}</span></div><div class="syncRow" style="margin-top:7px"><button data-action="sync-now">☁️ 今すぐ同期</button><button class="edit" data-action="disconnect-share">共有を解除</button></div><div class="syncStatus" id="syncStatus">同期中…</div></div></div></details>
 <details class="card foldCard" data-fold="backup" ${App.openFolds.backup?"open":""}><summary>💾 バックアップ</summary><div class="foldBody"><div class="syncRow"><button class="primary" data-action="export-backup">⬇️ 書き出す</button><button class="edit" data-action="restore-local-backup">↩️ 端末内の控えに戻す</button></div><div class="syncRow" style="margin-top:9px"><input id="importBackupFile" type="file" accept=".json,application/json" aria-label="バックアップファイルを選ぶ"></div><div class="syncStatus" id="backupStatus">${stateLoadFailed?"⚠️ 保存データを読み取れなかったため、元のデータを端末内に退避しました。共有同期かバックアップ復元で戻せます。":""}</div></div></details>
-<details class="card foldCard" data-fold="sound" ${App.openFolds.sound?"open":""}><summary>🔔 音</summary><div class="foldBody"><p class="muted">⭐は今までの音＋「チャレンジしよう！」、🌈と☀️は「ソファミレドー」の音で知らせます。予定名も読み上げます。</p><div class="syncRow"><button class="primary" data-action="test-audio-challenge">⭐ チャレンジしよう</button><button class="edit" data-action="test-audio-optional">🌈 やってみる？</button><button class="edit" data-action="test-audio-daily">☀️ の時間だよ</button></div><span id="audioStatus" class="muted"></span></div></details>
+<details class="card foldCard" data-fold="sound" ${App.openFolds.sound?"open":""}><summary>🔔 音</summary><div class="foldBody"><p class="muted">⭐は今までの音＋「チャレンジしよう！」、🌈と☀️は「ソファミレドー」の音で知らせます。予定名も読み上げます。</p><div class="syncRow" style="margin:9px 0;align-items:center"><label for="voiceChoice" style="font-weight:900">読み上げる声（この端末だけ）</label><select id="voiceChoice" style="padding:9px 12px;border:1px solid var(--grid);border-radius:10px;font-weight:900;background:#fff"><option value="default" ${Voice.choice==="mio"?"":"selected"}>今までの声</option><option value="mio" ${Voice.choice==="mio"?"selected":""}>mio</option></select></div><div class="syncStatus" id="voiceStatus">${voiceStatusText()}</div><p class="muted">mioはこの端末の中だけで声を作ります。選んだときだけ、初回に約10MB読み込みます。予定名は外部へ送りません。読み込めなかったときは今までの声で読み上げます。</p><div class="syncRow"><button class="primary" data-action="test-audio-challenge">⭐ チャレンジしよう</button><button class="edit" data-action="test-audio-optional">🌈 やってみる？</button><button class="edit" data-action="test-audio-daily">☀️ の時間だよ</button></div><span id="audioStatus" class="muted"></span></div></details>
 ${cameraDimCardHtml()}</main>${modalHtml()}`;
 }
 function timelineHtml(events){
@@ -1010,19 +1011,125 @@ async function playAlarm(kind="must"){
     return true;
   }catch(e){return false;}
 }
-function speakEvent(event){
+/* ---------- 読み上げる声（今までの声 / mio） ----------
+   mio（chibi-tts）はこの端末の中で声を作る。選んだ端末でだけ部品と
+   モデル（初回約10MB）を読み込み、予定の文は事前に合成して用意する。
+   準備できていない・失敗したときは今までの声へ自動で戻す。
+   設定は端末ローカル（kidsClockVoice）で、予定データとは分離・同期しない。 */
+const Voice={
+  choice:(()=>{try{return localStorage.getItem(CONFIG.voiceStorageKey)==="mio"?"mio":"default";}catch(e){return "default";}})(),
+  status:"idle", // idle | loading | ready | failed
+  speaker:null,
+  loadingPromise:null,
+  lastAttemptAt:0,
+  cache:new Map(), // 読み上げ文 -> {audio,sampleRate}（合成失敗はnull）
+  prepareQueue:[],
+  preparing:false
+};
+function voiceStatusText(){
+  if(Voice.choice!=="mio")return "今までの声で読み上げます。";
+  if(Voice.status==="ready")return "✅ mioの声が使えます。";
+  if(Voice.status==="loading")return "⏳ mioの声を準備しています…初回は約10MB読み込むので少し待ちます。";
+  if(Voice.status==="failed")return "⚠️ mioの声を読み込めなかったので、今までの声で読み上げます。音のテストを押すともう一度試します。";
+  return "mioの声を準備します。";
+}
+function updateVoiceStatus(){
+  const el=document.getElementById("voiceStatus");
+  if(el)el.textContent=voiceStatusText();
+  const select=document.getElementById("voiceChoice");
+  if(select&&select.value!==Voice.choice)select.value=Voice.choice;
+}
+function setVoiceChoice(choice){
+  Voice.choice=choice==="mio"?"mio":"default";
+  try{localStorage.setItem(CONFIG.voiceStorageKey,Voice.choice);}catch(e){}
+  updateVoiceStatus();
+  if(Voice.choice==="mio")ensureMioVoice();
+}
+async function ensureMioVoice(){
+  if(Voice.choice!=="mio")return null;
+  if(Voice.speaker)return Voice.speaker;
+  if(Voice.loadingPromise)return Voice.loadingPromise;
+  Voice.status="loading";Voice.lastAttemptAt=Date.now();updateVoiceStatus();
+  Voice.loadingPromise=(async()=>{
+    try{
+      const module=await import("./chibi-runtime/js/tts.mjs");
+      const speaker=await module.load("chibi-tts");
+      if(!speaker.voices.includes("mio"))throw new Error("mio voice not found");
+      Voice.speaker=speaker;Voice.status="ready";
+      prepareTodayVoices();
+      return speaker;
+    }catch(e){
+      console.warn("mio voice load failed; falling back to default voice",e);
+      Voice.status="failed";
+      return null;
+    }finally{
+      Voice.loadingPromise=null;updateVoiceStatus();
+    }
+  })();
+  return Voice.loadingPromise;
+}
+function speechText(event){
+  const name=String(event?.name||"").trim();
+  const kind=eventKind(event);
+  return kind==="challenge"?`チャレンジしよう！${name}`
+    :kind==="optional"?`やってみる？${name}`
+    :`${name}の時間だよ`;
+}
+function prepareVoiceText(text){
+  if(Voice.choice!=="mio"||!Voice.speaker||Voice.cache.has(text))return;
+  if(!Voice.prepareQueue.includes(text))Voice.prepareQueue.push(text);
+  if(Voice.preparing)return;
+  Voice.preparing=true;
+  const step=()=>{
+    const next=Voice.prepareQueue.shift();
+    if(next===undefined){Voice.preparing=false;return;}
+    if(Voice.choice==="mio"&&Voice.speaker&&!Voice.cache.has(next)){
+      try{
+        if(Voice.cache.size>=120)Voice.cache.clear();
+        Voice.cache.set(next,Voice.speaker.speak(next,{voice:"mio"}));
+      }catch(e){
+        console.warn("mio voice synth failed; falling back to default voice",e);
+        Voice.cache.set(next,null);
+      }
+    }
+    setTimeout(step,0);
+  };
+  setTimeout(step,0);
+}
+function prepareTodayVoices(){
+  if(Voice.choice!=="mio"||!Voice.speaker)return;
+  for(const kind of ["challenge","optional","daily"])prepareVoiceText(speechText({kind,name:"おりがみ"}));
+  for(const e of todayEvents())if(e.alarmStart!==false)prepareVoiceText(speechText(e));
+}
+async function playPreparedVoice(prepared){
+  if(!await unlockAudio())throw new Error("audio locked");
+  const buffer=App.audio.createBuffer(1,prepared.audio.length,prepared.sampleRate);
+  buffer.getChannelData(0).set(prepared.audio);
+  const source=App.audio.createBufferSource();
+  source.buffer=buffer;source.connect(App.audio.destination);source.start(0);
+}
+function speakDefaultVoice(text){
   try{
     if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return;
     if(window.speechSynthesis.paused)window.speechSynthesis.resume();
-    const name=String(event?.name||"").trim();
-    const kind=eventKind(event);
-    const text=kind==="challenge"?`チャレンジしよう！${name}`
-      :kind==="optional"?`やってみる？${name}`
-      :`${name}の時間だよ`;
     const utterance=new SpeechSynthesisUtterance(text);
     utterance.lang="ja-JP";utterance.rate=.95;
     window.speechSynthesis.speak(utterance);
   }catch(e){console.warn("speech",e);}
+}
+function speakEvent(event){
+  const text=speechText(event);
+  if(Voice.choice==="mio"){
+    const prepared=Voice.cache.get(text);
+    if(prepared){
+      playPreparedVoice(prepared).catch(e=>{console.warn("mio voice play failed; falling back",e);speakDefaultVoice(text);});
+      return;
+    }
+    // まだ用意できていない文は次回のために用意し、今回は今までの声で読む。
+    if(Voice.speaker)prepareVoiceText(text);
+    else if(Voice.status==="idle")ensureMioVoice();
+  }
+  speakDefaultVoice(text);
 }
 function primeSpeech(){
   // iOSでは、ユーザー操作の中で一度読み上げを呼ばないと、後からの声が出ないことがある。
@@ -1203,10 +1310,11 @@ document.addEventListener("click",async event=>{
     if(ensureDateMaterialized(App.selectedDate))persist();
     return render();
   }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="load-hifi-api"){loadHifiFromApi();return;}
-  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");const ok=await playAlarm(kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"}),1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
+  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"}));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"}),1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
 
 document.addEventListener("change",event=>{
   const t=event.target;
+  if(t.id==="voiceChoice"){setVoiceChoice(t.value);return;}
   if(t.id==="importBackupFile"){const file=t.files&&t.files[0];t.value="";importBackupFile(file);return;}
   if(t.id==="selectedDate"||t.id==="selectedDateBottom"){setSelectedDate(t.value);return;}
   if(t.id==="modalRepeat"){document.getElementById("daysBox").style.display=t.value==="custom"?"flex":"none";return;}
@@ -1229,6 +1337,10 @@ function refreshRuntime(isResume=false){
   }
   materializeToday();
   cleanupOldEvents();
+  if(Voice.choice==="mio"){
+    if(Voice.speaker)prepareTodayVoices();
+    else if(Voice.status==="failed"&&now-Voice.lastAttemptAt>5*60*1000)ensureMioVoice();
+  }
   if(dateChanged||isResume)persist();
   if(dateChanged||isResume){
     if(App.view==="child")render();
@@ -1239,6 +1351,7 @@ function refreshRuntime(isResume=false){
 }
 
 loadFiredAlarms();
+if(Voice.choice==="mio")setTimeout(()=>ensureMioVoice(),800);
 materializeToday();
 cleanupOldEvents();
 persist();
