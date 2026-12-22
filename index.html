@@ -689,7 +689,7 @@ function parentHtml(){
 <section class="card"><div class="lowerScheduleHead"><h2>📅 ${dateLabel(selected)}の予定</h2><div class="lowerDateNav"><select id="selectedDateBottom" aria-label="表示する日">${opts}</select><button type="button" data-action="today">今日</button><button type="button" class="${App.timeline?"edit":"active"}" data-action="list-view">一覧</button><button type="button" class="${App.timeline?"active":"edit"}" data-action="timeline-view">縦軸</button></div></div><div id="parentSchedule">${App.timeline?timelineHtml(events):`<div class="list">${list}</div>`}</div></section>
 <details class="card foldCard syncPanel" data-fold="share" ${App.openFolds.share?"open":""}><summary>📱 iPad・iPhoneで予定を共有</summary><div class="foldBody"><div id="syncSetup" style="display:${App.syncCode?"none":""}"><p class="muted">2台を同じ共有コードにつなぐと、予定を共有できます。</p><div class="syncRow"><button class="primary" data-action="create-share">新しい共有帳をつくる</button></div><div class="syncRow" style="margin-top:9px"><input id="syncCodeInput" inputmode="numeric" maxlength="6" placeholder="6けたの共有コード"><button class="edit" data-action="join-share">共有コードでつなぐ</button></div><div class="syncStatus">※共有コードを知っている人は予定を見たり変更できます。</div></div><div id="syncConnected" style="display:${App.syncCode?"":"none"}"><div>共有コード：<span class="syncCode">${escapeHtml(App.syncCode||"")}</span></div><div class="syncRow" style="margin-top:7px"><button data-action="sync-now">☁️ 今すぐ同期</button><button class="edit" data-action="disconnect-share">共有を解除</button></div><div class="syncStatus" id="syncStatus">同期中…</div></div></div></details>
 <details class="card foldCard" data-fold="backup" ${App.openFolds.backup?"open":""}><summary>💾 バックアップ</summary><div class="foldBody"><div class="syncRow"><button class="primary" data-action="export-backup">⬇️ 書き出す</button><button class="edit" data-action="restore-local-backup">↩️ 端末内の控えに戻す</button></div><div class="syncRow" style="margin-top:9px"><input id="importBackupFile" type="file" accept=".json,application/json" aria-label="バックアップファイルを選ぶ"></div><div class="syncStatus" id="backupStatus">${stateLoadFailed?"⚠️ 保存データを読み取れなかったため、元のデータを端末内に退避しました。共有同期かバックアップ復元で戻せます。":""}</div></div></details>
-<details class="card foldCard" data-fold="sound" ${App.openFolds.sound?"open":""}><summary>🔔 音</summary><div class="foldBody"><p class="muted">⭐は今までの音＋「チャレンジしよう！」、🌈と☀️は「ソファミレドー」の音で知らせます。予定名も読み上げます。</p><div class="syncRow" style="margin:9px 0;align-items:center"><label for="voiceChoice" style="font-weight:900">読み上げる声（この端末だけ）</label><select id="voiceChoice" style="padding:9px 12px;border:1px solid var(--grid);border-radius:10px;font-weight:900;background:#fff"><option value="default" ${Voice.choice==="mio"?"":"selected"}>今までの声</option><option value="mio" ${Voice.choice==="mio"?"selected":""}>mio</option></select></div><div class="syncStatus" id="voiceStatus">${voiceStatusText()}</div><p class="muted">mioはこの端末の中だけで声を作ります。選んだときだけ、初回に約10MB読み込みます。予定名は外部へ送りません。読み込めなかったときは今までの声で読み上げます。</p><div class="syncRow"><button class="primary" data-action="test-audio-challenge">⭐ チャレンジしよう</button><button class="edit" data-action="test-audio-optional">🌈 やってみる？</button><button class="edit" data-action="test-audio-daily">☀️ の時間だよ</button></div><span id="audioStatus" class="muted"></span></div></details>
+<details class="card foldCard" data-fold="sound" ${App.openFolds.sound?"open":""}><summary>🔔 音</summary><div class="foldBody"><p class="muted">⭐は今までの音＋「チャレンジしよう！」、🌈と☀️は「ソファミレドー」の音で知らせます。予定名も読み上げます。おしまいの時間は短い「ミミッ」のあと「○○はおしまいの時間だよ！」と読み上げます。</p><div class="syncRow" style="margin:9px 0;align-items:center"><label for="voiceChoice" style="font-weight:900">読み上げる声（この端末だけ）</label><select id="voiceChoice" style="padding:9px 12px;border:1px solid var(--grid);border-radius:10px;font-weight:900;background:#fff"><option value="default" ${Voice.choice==="mio"?"":"selected"}>今までの声</option><option value="mio" ${Voice.choice==="mio"?"selected":""}>mio</option></select></div><div class="syncStatus" id="voiceStatus">${voiceStatusText()}</div><p class="muted">mioはこの端末の中だけで声を作ります。選んだときだけ、初回に約10MB読み込みます。予定名は外部へ送りません。読み込めなかったときは今までの声で読み上げます。</p><div class="syncRow"><button class="primary" data-action="test-audio-challenge">⭐ チャレンジしよう</button><button class="edit" data-action="test-audio-optional">🌈 やってみる？</button><button class="edit" data-action="test-audio-daily">☀️ の時間だよ</button><button class="edit" data-action="test-audio-end">🔔 おしまい</button></div><span id="audioStatus" class="muted"></span></div></details>
 ${cameraDimCardHtml()}</main>${modalHtml()}`;
 }
 function timelineHtml(events){
@@ -1177,7 +1177,10 @@ async function playAlarm(kind="must"){
   if(!await unlockAudio())return false;
   try{
     // ⭐やってほしい: 今までの音。🌈どっちでもいい: ソ・ファ・ミ・レ・ドー
-    const notes=kind==="optional"
+    // おしまい: 八分音符くらいの短いミを2回「ミミッ」
+    const notes=kind==="end"
+      ? [[659.25,.18],[659.25,.18]]
+      : kind==="optional"
       ? [[783.99,.40],[698.46,.40],[659.25,.40],[587.33,.40],[523.25,1.60]]
       : [[523.25,.42],[659.25,.42],[783.99,.48],[659.25,.42],[523.25,2.10]];
     const gap=.035,start=App.audio.currentTime;let t=start;
@@ -1251,8 +1254,9 @@ async function ensureMioVoice(){
   })();
   return Voice.loadingPromise;
 }
-function speechText(event){
+function speechText(event,phase="start"){
   const name=String(event?.name||"").trim();
+  if(phase==="end")return `${name}はおしまいの時間だよ！`;
   const kind=eventKind(event);
   return kind==="challenge"?`チャレンジしよう！${name}`
     :kind==="optional"?`やってみる？${name}`
@@ -1282,7 +1286,11 @@ function prepareVoiceText(text){
 function prepareTodayVoices(){
   if(Voice.choice!=="mio"||!Voice.speaker)return;
   for(const kind of ["challenge","optional","daily"])prepareVoiceText(speechText({kind,name:"おりがみ"}));
-  for(const e of todayEvents())if(e.alarmStart!==false)prepareVoiceText(speechText(e));
+  prepareVoiceText(speechText({name:"おりがみ"},"end"));
+  for(const e of todayEvents()){
+    if(e.alarmStart!==false)prepareVoiceText(speechText(e));
+    if(e.alarmEnd===true)prepareVoiceText(speechText(e,"end"));
+  }
 }
 async function playPreparedVoice(prepared){
   if(!await unlockAudio())throw new Error("audio locked");
@@ -1300,8 +1308,8 @@ function speakDefaultVoice(text){
     window.speechSynthesis.speak(utterance);
   }catch(e){console.warn("speech",e);}
 }
-function speakEvent(event){
-  const text=speechText(event);
+function speakEvent(event,phase="start"){
+  const text=speechText(event,phase);
   if(Voice.choice==="mio"){
     const prepared=Voice.cache.get(text);
     if(prepared){
@@ -1337,9 +1345,14 @@ async function triggerAlarm(key,event=null,phase="start"){
   App.alarmPlaying.add(key);
   cameraAlarmWake();
   try{
-    const must=isMustDo(event);
-    await playAlarm(must?"must":"optional");
-    if(phase==="start")setTimeout(()=>speakEvent(event),1700);
+    if(phase==="end"){
+      await playAlarm("end");
+      setTimeout(()=>speakEvent(event,"end"),450);
+    }else{
+      const must=isMustDo(event);
+      await playAlarm(must?"must":"optional");
+      setTimeout(()=>speakEvent(event),1700);
+    }
   }finally{
     App.alarmPlaying.delete(key);
   }
@@ -1493,7 +1506,7 @@ document.addEventListener("click",async event=>{
     if(ensureDateMaterialized(App.selectedDate))persist();
     return render();
   }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="load-hifi-api"){loadHifiFromApi();return;}
-  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"}));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"}),1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
+  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");const phase=kind==="end"?"end":"start";if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"},phase));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="end"?"end":kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"},phase),phase==="end"?450:1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
 
 document.addEventListener("change",event=>{
   const t=event.target;
