@@ -107,6 +107,7 @@ const CONFIG={
   backupStorageKey:"kidsClockStateBackup",
   corruptStorageKey:"kidsClockStateCorruptBackup",
   cameraDimStorageKey:"kidsClockCameraDim",
+  displayHelperStorageKey:"kidsClockDisplayHelper",
   voiceStorageKey:"kidsClockVoice",
   syncUrl:"https://kxahgtbcmxcxvaupyuhf.supabase.co",
   syncKey:"sb_publishable_t2z-unmMr87hnCNF_fsO6g_CrDYla5y",
@@ -928,7 +929,10 @@ const CAMERA_DIM={
   noMotionMs:10000,
   darkWaitMs:2000,
   manualWakeMs:10000,
-  alarmWakeMs:180000
+  alarmWakeMs:180000,
+  displayHelperUrl:"http://127.0.0.1:17321",
+  displayHelperTimeoutMs:1500,
+  displayHelperRetryMs:10000
 };
 const CameraDim={
   enabled:false,
@@ -948,6 +952,13 @@ const CameraDim={
   alarmWakeUntil:0,
   dimmed:false,
   suppressClickUntil:0,
+  helperEnabled:false,
+  helperStatus:"未確認",
+  helperLastDimmed:null,
+  helperLastDesired:null,
+  helperNextRetryAt:0,
+  helperRequestSeq:0,
+  helperRequestInFlight:null,
   reason:"off",
   status:"OFF"
 };
@@ -978,19 +989,96 @@ function cameraDimReasonLabel(reason){
   }[reason]||reason;
 }
 function cameraDimStatusText(){
-  if(!CameraDim.enabled)return "OFF（この端末ではカメラを使っていません）";
-  if(!CameraDim.ready)return CameraDim.status;
+  const helper=CameraDim.helperEnabled?`／バックライト：${CameraDim.helperStatus}`:"";
+  if(!CameraDim.enabled)return `OFF（この端末ではカメラを使っていません）${helper}`;
+  if(!CameraDim.ready)return `${CameraDim.status}${helper}`;
   const brightness=CameraDim.brightness==null?"-":Math.round(CameraDim.brightness);
   const room=CameraDim.roomBright===true?"明るい":CameraDim.roomBright===false?"暗い":"確認中";
   const motion=(CameraDim.motionRatio*100).toFixed(1);
-  return `ON／明るさ ${brightness}（${room}）／動き ${motion}%／${cameraDimReasonLabel(CameraDim.reason)}`;
+  return `ON／明るさ ${brightness}（${room}）／動き ${motion}%／${cameraDimReasonLabel(CameraDim.reason)}${helper}`;
 }
 function updateCameraDimStatus(){
   const el=document.getElementById("cameraDimStatus");
   if(el)el.textContent=cameraDimStatusText();
 }
 function cameraDimCardHtml(){
-  return `<details class="card foldCard" data-fold="camera" ${App.openFolds.camera?"open":""}><summary>📷 カメラで自動明暗（この端末だけ）</summary><div class="foldBody"><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて2秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button></div><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></div></details>`;
+  return `<details class="card foldCard" data-fold="camera" ${App.openFolds.camera?"open":""}><summary>📷 カメラで自動明暗（この端末だけ）</summary><div class="foldBody"><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて2秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button><button class="${CameraDim.helperEnabled?"edit":""}" data-action="toggle-display-helper">バックライトまで消す：${CameraDim.helperEnabled?"ON":"OFF"}</button></div><p class="muted">バックライトまで消すには、このPCで専用ヘルパーを起動しておく必要があります。ヘルパーが動いていないときは、今までの黒い表示で代用します。</p><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></div></details>`;
+}
+async function displayHelperRequest(path){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),CAMERA_DIM.displayHelperTimeoutMs);
+  try{
+    const response=await fetch(`${CAMERA_DIM.displayHelperUrl}${path}`,{
+      method:"POST",
+      cache:"no-store",
+      headers:{"Content-Type":"text/plain"},
+      body:"",
+      targetAddressSpace:"loopback",
+      signal:controller.signal
+    });
+    if(!response.ok)throw new Error(`display helper ${response.status}`);
+    return response;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+async function syncDisplayHelper(force=false){
+  if(!CameraDim.helperEnabled)return;
+  const desired=!!(CameraDim.enabled&&CameraDim.dimmed);
+  const now=Date.now();
+  if(desired!==CameraDim.helperLastDesired){
+    CameraDim.helperLastDesired=desired;
+    CameraDim.helperNextRetryAt=0;
+  }
+  if(!force&&CameraDim.helperLastDimmed===desired)return;
+  if(!force&&now<CameraDim.helperNextRetryAt)return;
+  if(CameraDim.helperRequestInFlight===desired)return;
+  const seq=++CameraDim.helperRequestSeq;
+  CameraDim.helperRequestInFlight=desired;
+  CameraDim.helperStatus="ヘルパーへ接続中…";
+  updateCameraDimStatus();
+  try{
+    await displayHelperRequest(desired?"/display/off":"/display/on");
+    if(seq!==CameraDim.helperRequestSeq)return;
+    CameraDim.helperLastDimmed=desired;
+    CameraDim.helperNextRetryAt=0;
+    CameraDim.helperStatus=desired?"消灯中":"接続OK";
+  }catch(e){
+    if(seq!==CameraDim.helperRequestSeq)return;
+    CameraDim.helperLastDimmed=null;
+    CameraDim.helperNextRetryAt=Date.now()+CAMERA_DIM.displayHelperRetryMs;
+    CameraDim.helperStatus="ヘルパーに接続できません（黒い表示で代用）";
+  }finally{
+    if(seq===CameraDim.helperRequestSeq)CameraDim.helperRequestInFlight=null;
+  }
+  updateCameraDimStatus();
+}
+async function setDisplayHelperEnabled(enabled){
+  CameraDim.helperEnabled=enabled;
+  try{
+    if(enabled)localStorage.setItem(CONFIG.displayHelperStorageKey,"1");
+    else localStorage.removeItem(CONFIG.displayHelperStorageKey);
+  }catch(_){}
+  if(enabled){
+    CameraDim.helperLastDimmed=null;
+    CameraDim.helperLastDesired=null;
+    CameraDim.helperNextRetryAt=0;
+    CameraDim.helperStatus="未確認";
+    if(App.view==="parent")renderParent();
+    await syncDisplayHelper(true);
+  }else{
+    const wasDimmed=CameraDim.helperLastDimmed===true;
+    CameraDim.helperRequestSeq++;
+    CameraDim.helperRequestInFlight=null;
+    CameraDim.helperLastDimmed=null;
+    CameraDim.helperLastDesired=null;
+    CameraDim.helperStatus="OFF";
+    if(wasDimmed){
+      try{await displayHelperRequest("/display/on");}catch(_){}
+    }
+    if(App.view==="parent")renderParent();
+  }
+  updateCameraDimStatus();
 }
 function applyCameraDim(){
   const decision=cameraDimDecision({
@@ -1009,6 +1097,7 @@ function applyCameraDim(){
   const overlay=document.getElementById("cameraDimOverlay");
   if(overlay)overlay.style.opacity=decision.dimmed?"0.97":"0";
   updateCameraDimStatus();
+  syncDisplayHelper();
 }
 function cameraManualWake(){
   if(!CameraDim.enabled)return;
@@ -1168,6 +1257,7 @@ async function setCameraDimEnabled(enabled){
 }
 function initCameraDim(){
   try{CameraDim.enabled=localStorage.getItem(CONFIG.cameraDimStorageKey)==="1";}catch(_){CameraDim.enabled=false;}
+  try{CameraDim.helperEnabled=localStorage.getItem(CONFIG.displayHelperStorageKey)==="1";}catch(_){CameraDim.helperEnabled=false;}
   if(CameraDim.enabled){
     CameraDim.lastMotionAt=Date.now();
     startCameraDim();
@@ -1538,7 +1628,7 @@ document.addEventListener("click",async event=>{
     if(ensureDateMaterialized(App.selectedDate))persist();
     return render();
   }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="load-hifi-api"){loadHifiFromApi();return;}
-  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");const phase=kind==="end"?"end":"start";if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"},phase));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="end"?"end":kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"},phase),phase==="end"?450:1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
+  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");const phase=kind==="end"?"end":"start";if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"},phase));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="end"?"end":kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"},phase),phase==="end"?450:1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="toggle-display-helper"){await setDisplayHelperEnabled(!CameraDim.helperEnabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
 
 document.addEventListener("change",event=>{
   const t=event.target;
