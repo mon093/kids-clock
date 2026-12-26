@@ -953,6 +953,7 @@ const CameraDim={
   dimmed:false,
   suppressClickUntil:0,
   helperEnabled:false,
+  helperDesiredOff:false,
   helperStatus:"未確認",
   helperLastDimmed:null,
   helperLastDesired:null,
@@ -975,6 +976,15 @@ function cameraDimDecision(s){
     return {dimmed:false,reason:"motion-recent"};
   }
   return {dimmed:false,reason:"unknown"};
+}
+function cameraBacklightDecision(s){
+  // バックライトまで消すのは、周りが暗いときだけ。
+  // 明るい部屋で動きがないときは黒い表示だけにして、復帰を速くする。
+  // 暗くて消えた後は、明かりがついただけでは戻さず、動き・タップ・アラームで戻す。
+  if(!s.enabled)return false;
+  if(s.reason==="dark")return true;
+  if(s.reason==="no-motion"&&s.currentlyOff)return true;
+  return false;
 }
 function cameraDimReasonLabel(reason){
   return {
@@ -1002,7 +1012,7 @@ function updateCameraDimStatus(){
   if(el)el.textContent=cameraDimStatusText();
 }
 function cameraDimCardHtml(){
-  return `<details class="card foldCard" data-fold="camera" ${App.openFolds.camera?"open":""}><summary>📷 カメラで自動明暗（この端末だけ）</summary><div class="foldBody"><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて2秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button><button class="${CameraDim.helperEnabled?"edit":""}" data-action="toggle-display-helper">バックライトまで消す：${CameraDim.helperEnabled?"ON":"OFF"}</button></div><p class="muted">バックライトまで消すには、このPCで専用ヘルパーを起動しておく必要があります。ヘルパーが動いていないときは、今までの黒い表示で代用します。</p><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></div></details>`;
+  return `<details class="card foldCard" data-fold="camera" ${App.openFolds.camera?"open":""}><summary>📷 カメラで自動明暗（この端末だけ）</summary><div class="foldBody"><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて2秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button><button class="${CameraDim.helperEnabled?"edit":""}" data-action="toggle-display-helper">バックライトまで消す：${CameraDim.helperEnabled?"ON":"OFF"}</button></div><p class="muted">バックライトまで消すには、このPCで専用ヘルパーを起動しておく必要があります。周りが暗いときだけバックライトを消し、明るいときは黒い表示だけにします。ヘルパーが動いていないときは、今までの黒い表示で代用します。</p><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></div></details>`;
 }
 async function displayHelperRequest(path){
   const controller=new AbortController();
@@ -1024,7 +1034,7 @@ async function displayHelperRequest(path){
 }
 async function syncDisplayHelper(force=false){
   if(!CameraDim.helperEnabled)return;
-  const desired=!!(CameraDim.enabled&&CameraDim.dimmed);
+  const desired=!!CameraDim.helperDesiredOff;
   const now=Date.now();
   if(desired!==CameraDim.helperLastDesired){
     CameraDim.helperLastDesired=desired;
@@ -1067,7 +1077,8 @@ async function setDisplayHelperEnabled(enabled){
     if(App.view==="parent")renderParent();
     await syncDisplayHelper(true);
   }else{
-    const wasDimmed=CameraDim.helperLastDimmed===true;
+    const wasDimmed=CameraDim.helperLastDimmed===true||CameraDim.helperDesiredOff;
+    CameraDim.helperDesiredOff=false;
     CameraDim.helperRequestSeq++;
     CameraDim.helperRequestInFlight=null;
     CameraDim.helperLastDimmed=null;
@@ -1094,6 +1105,11 @@ function applyCameraDim(){
   });
   CameraDim.dimmed=decision.dimmed;
   CameraDim.reason=decision.reason;
+  CameraDim.helperDesiredOff=cameraBacklightDecision({
+    enabled:CameraDim.enabled,
+    reason:decision.reason,
+    currentlyOff:CameraDim.helperDesiredOff
+  });
   const overlay=document.getElementById("cameraDimOverlay");
   if(overlay)overlay.style.opacity=decision.dimmed?"0.97":"0";
   updateCameraDimStatus();
