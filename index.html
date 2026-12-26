@@ -41,6 +41,9 @@ body{overflow-x:hidden}img{max-width:100%}.eventImg{width:52px;height:38px;objec
 .cameraDimOverlay{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s ease;z-index:90}
 .cameraDimVideo,.cameraDimCanvas{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
 .cameraDimStatus{margin-top:8px;font-size:13px;color:#667085;line-height:1.6}
+.helperCommand{margin-top:8px;font-size:11px;color:#667085;line-height:1.6}
+.helperCommand code{display:block;margin-top:4px;padding:6px 8px;border-radius:8px;background:#f4f6fb;font-size:11px;word-break:break-all;user-select:all}
+.helperCopy{border:0;border-radius:7px;padding:3px 8px;background:#eef1ff;color:#465cc0;font-size:11px;font-weight:900}
 
 .foldCard>summary{font-size:19px;font-weight:900;cursor:pointer;list-style-position:outside}
 .foldCard>summary::marker{color:#7a8497}
@@ -1011,8 +1014,27 @@ function updateCameraDimStatus(){
   const el=document.getElementById("cameraDimStatus");
   if(el)el.textContent=cameraDimStatusText();
 }
+const DISPLAY_HELPER_COMMAND='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\\kids-clock-display-helper.ps1"';
 function cameraDimCardHtml(){
-  return `<details class="card foldCard" data-fold="camera" ${App.openFolds.camera?"open":""}><summary>📷 カメラで自動明暗（この端末だけ）</summary><div class="foldBody"><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて2秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button><button class="${CameraDim.helperEnabled?"edit":""}" data-action="toggle-display-helper">バックライトまで消す：${CameraDim.helperEnabled?"ON":"OFF"}</button></div><p class="muted">バックライトまで消すには、このPCで専用ヘルパーを起動しておく必要があります。周りが暗いときだけバックライトを消し、明るいときは黒い表示だけにします。ヘルパーが動いていないときは、今までの黒い表示で代用します。</p><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></div></details>`;
+  return `<details class="card foldCard" data-fold="camera" ${App.openFolds.camera?"open":""}><summary>📷 カメラで自動明暗（この端末だけ）</summary><div class="foldBody"><p class="muted">リビングが明るくて人の動きがあるときだけ画面を明るくし、10秒動きがない・明かりが消えて2秒たつと画面を暗くします。画像は保存も送信もせず、この端末の中で明るさと動きだけを計算します。ONの間はカメラのランプが点きます。</p><div class="syncRow"><button class="${CameraDim.enabled?"edit":"primary"}" data-action="toggle-camera-dim">${CameraDim.enabled?"OFFにする":"ONにする"}</button><button class="${CameraDim.helperEnabled?"edit":""}" data-action="toggle-display-helper">バックライトまで消す：${CameraDim.helperEnabled?"ON":"OFF"}</button></div><div class="helperCommand">ヘルパー起動：Windowsキーを押して「powershell」と入力してEnterでPowerShellを開き、下のコマンドを貼り付けます。 <button type="button" class="helperCopy" data-action="copy-display-helper-command">コマンドをコピー</button> <span id="helperCopyStatus"></span><code>${escapeHtml(DISPLAY_HELPER_COMMAND)}</code></div><p class="muted">バックライトまで消すには、このPCで専用ヘルパーを起動しておく必要があります。周りが暗いときだけバックライトを消し、明るいときは黒い表示だけにします。ヘルパーが動いていないときは、今までの黒い表示で代用します。</p><div class="cameraDimStatus" id="cameraDimStatus">${escapeHtml(cameraDimStatusText())}</div></div></details>`;
+}
+async function copyDisplayHelperCommand(){
+  const status=document.getElementById("helperCopyStatus");
+  try{
+    await navigator.clipboard.writeText(DISPLAY_HELPER_COMMAND);
+    if(status)status.textContent="コピーしました";
+  }catch(e){
+    const area=document.createElement("textarea");
+    area.value=DISPLAY_HELPER_COMMAND;
+    area.style.position="fixed";
+    area.style.opacity="0";
+    document.body.appendChild(area);
+    area.select();
+    let copied=false;
+    try{copied=document.execCommand("copy");}catch(_){}
+    area.remove();
+    if(status)status.textContent=copied?"コピーしました":"コピーできませんでした。下の文字を選んでコピーしてね";
+  }
 }
 async function displayHelperRequest(path){
   const controller=new AbortController();
@@ -1644,7 +1666,7 @@ document.addEventListener("click",async event=>{
     if(ensureDateMaterialized(App.selectedDate))persist();
     return render();
   }if(action==="list-view"){App.timeline=false;return renderParentScheduleOnly();}if(action==="timeline-view"){App.timeline=true;return renderParentScheduleOnly();}if(action==="edit-event")return openModal(target.dataset.id);if(action==="delete-event")return deleteEvent(target.dataset.id);if(action==="open-detail")return openModal();if(action==="close-modal")return closeModal();if(action==="save-event")return saveEvent();if(action==="add-simple")return addSimple();if(action==="load-hifi-api"){loadHifiFromApi();return;}
-  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");const phase=kind==="end"?"end":"start";if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"},phase));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="end"?"end":kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"},phase),phase==="end"?450:1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="toggle-display-helper"){await setDisplayHelperEnabled(!CameraDim.helperEnabled);return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
+  if(action==="parse-hifi")return parseHifiPaste();if(action==="add-hifi")return addHifiCandidates();if(action==="focus-hifi")return focusHifiPaste();if(action==="open-hifi")return window.open("https://hifi-calendar.vercel.app","_blank");if(action.startsWith("test-audio-")){const kind=action.replace("test-audio-","");const phase=kind==="end"?"end":"start";if(Voice.choice==="mio"){await ensureMioVoice();prepareVoiceText(speechText({kind,name:"おりがみ"},phase));await new Promise(r=>setTimeout(r,50));}const ok=await playAlarm(kind==="end"?"end":kind==="challenge"?"must":"optional");if(ok)setTimeout(()=>speakEvent({kind,name:"おりがみ"},phase),phase==="end"?450:1700);const el=document.getElementById("audioStatus");if(el)el.textContent=ok?" 🔊 音声OK":" ⚠️ 音声を開始できませんでした";return;}if(action==="toggle-camera-dim"){await setCameraDimEnabled(!CameraDim.enabled);return;}if(action==="toggle-display-helper"){await setDisplayHelperEnabled(!CameraDim.helperEnabled);return;}if(action==="copy-display-helper-command"){await copyDisplayHelperCommand();return;}if(action==="create-share")return createShare();if(action==="join-share")return joinShare();if(action==="sync-now")return syncNow();if(action==="export-backup")return exportBackup();if(action==="restore-local-backup")return restoreLocalBackup();if(action==="disconnect-share")return disconnectShare();});
 
 document.addEventListener("change",event=>{
   const t=event.target;
